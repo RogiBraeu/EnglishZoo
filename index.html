@@ -554,13 +554,29 @@ body.in-lesson .bottom-nav { display: none; }
 .enc.special .locked-scene { background: repeating-linear-gradient(45deg, #c9a75a 0 8px, #d6b76a 8px 16px); }
 .teacher .t-check { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; margin: 8px 0; }
 .teacher .t-check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+/* ein Balken pro Stufe */
+.st-rows { margin: 10px 0 2px; }
+.st-row { display: grid; grid-template-columns: 11.2em minmax(0, 1fr) 2.2em; align-items: center; gap: 8px; width: 100%; border: none; background: none;
+  font: inherit; color: inherit; font-size: 14px; padding: 6px 2px; text-align: left; cursor: pointer; border-radius: 8px; }
+.st-row:active:not(:disabled) { background: rgba(0,0,0,.05); }
+.st-row:disabled { opacity: .75; cursor: default; }
+.st-row .st-name { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-row .st-name i, .st-h i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; flex: none; }
+.st-row .st-track { height: 14px; background: #ece0c8; border-radius: 99px; overflow: hidden; }
+.st-row .st-track span { display: block; height: 100%; border-radius: 99px; min-width: 0; }
+.st-row b { text-align: right; }
+.st-tip { margin-top: 2px; }
+.wl-head.st-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; opacity: 1; font-size: 15px; padding: 12px 2px 6px;
+  border-bottom: 2px solid rgba(0,0,0,.08); position: sticky; top: 0; background: var(--card); }
+.wl-head.st-h span:first-child { display: flex; align-items: center; gap: 6px; }
+.wl-head.st-h span:last-child { font-weight: 700; opacity: .7; font-size: 13px; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.28";
+const APP_VERSION = "1.30";
 const TEST_TOOLS = true;
 /* =====================================================================
    VOKABELN – Access 1, Unit 1 (Seite 18 bis 39) und Unit 2 (Seite 40 bis 59)
@@ -1038,7 +1054,7 @@ const U = {
      "(to) know" -> know, to know · "before school/lessons" -> before school, before lessons
      "a hundred / one hundred" -> beide · "man, pl men" -> man · "..." und ?.! am Ende fallen weg */
   variants(en) {
-    const s = String(en).replace(/,\s*pl\s.*$/, "").replace(/\.\.\.|…/g, " ");
+    const s = String(en).replace(/,\s*pl\s.*$/, "").replace(/\(=[^)]*\)/g, " ").replace(/\.\.\.|…/g, " ");
     const bases = [s.replace(/\([^)]*\)/g, " "), s.replace(/[()]/g, " ")];
     const out = [];
     bases.forEach(b => b.split(/\s+\/\s+/).forEach(part => {
@@ -1052,6 +1068,13 @@ const U = {
       combos.forEach(c => { c = c.replace(/[\s.?!]+$/, "").replace(/\s+/g, " ").trim(); if (c && !out.includes(c)) out.push(c); });
     }));
     return out.length ? out : [String(en)];
+  },
+  /* Schreibweise für die Rechtschreib-Aufgaben: bei Schrägstrichen wie im Buch ("he/she/it isn't"),
+     sonst die erste Form ("(to) know" -> "know") */
+  bookSpell(en, forms) {
+    if (!/\//.test(en)) return forms[0];
+    return String(en).replace(/,\s*pl\s.*$/, "").replace(/\(=[^)]*\)/g, " ").replace(/\([^)]*\)/g, " ").replace(/\.\.\.|…/g, " ")
+      .replace(/\s+/g, " ").trim().replace(/[\s.?!]+$/, "");
   },
   wordRegex(en) { return new RegExp("(^|[^A-Za-z'])(" + en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![A-Za-z])", "i"); },
   inputAttrs: 'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"'
@@ -1071,8 +1094,10 @@ const Data = {
         return Object.assign({}, w, { id: s.id + ":" + w.en, setId: s.id, order: i, ex: w.ex || [],
           forms, find, say: w.say || sayForm,
           // ganz offene Einträge ("about me/you/...") nur als Bedeutung üben
-          sp: /\/\s*(\.\.\.|…)/.test(w.en) ? null : forms[0] });
+          sp: /\/\s*(\.\.\.|…)/.test(w.en) ? null : U.bookSpell(w.en, forms) });
       });
+      // die Buch-Schreibweise mit Schrägstrich ("he/she/it isn't") zählt beim Tippen auch
+      words.forEach(w => { if (w.sp && !w.forms.includes(w.sp)) w.forms.push(w.sp); });
       return Object.assign({}, s, { words });
     });
     this.words = this.sets.flatMap(s => s.words);
@@ -1464,7 +1489,7 @@ const Speech = {
     if (!this.ok || !Store.data.settings.speech) return;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(String(text).replace(/\s*\/\s*/g, ", "));
       u.lang = this.voice ? this.voice.lang : "en-GB";
       if (this.voice) u.voice = this.voice;
       u.rate = slow ? 0.6 : 0.9;
@@ -1975,10 +2000,13 @@ const Ex = {
     const html = U.esc(s.en).replace(U.wordRegex(U.esc(hit.form)), (m, pre) => pre + `<span class="gap">_____</span>`);
     const ds = this.distractors(w, "sp", 2);
     const all = U.shuffle([w].concat(ds));
-    const right = /^[A-Z]/.test(hit.form) ? hit.text : hit.text.charAt(0).toLowerCase() + hit.text.slice(1);
+    const mm = U.wordRegex(hit.form).exec(s.en), before = mm ? s.en.slice(0, mm.index + mm[1].length) : "";
+    const atStart = /^\s*["“„']?$/.test(before) || /([.!?:]\s*["“„']?|[–-])\s*$/.test(before);
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const right = atStart ? cap(hit.text) : /^[A-Z]/.test(hit.form) ? hit.text : hit.text.charAt(0).toLowerCase() + hit.text.slice(1);
     body.innerHTML = this.head(item, "Welches Wort passt in die Lücke?") +
       `<div class="prompt sentence">${html}</div>${s.de ? `<div class="help-de">${U.esc(s.de)}</div>` : ""}<div class="options"></div>`;
-    this.mcOptions(item, body, all.map(x => U.esc(x === w ? right : x.sp)), all.indexOf(w), ok => Lesson.answer(item, ok, {
+    this.mcOptions(item, body, all.map(x => U.esc(x === w ? right : atStart ? cap(x.sp) : x.sp)), all.indexOf(w), ok => Lesson.answer(item, ok, {
       correctHtml: `<div class="full-sent">${U.esc(s.en)} ${Speech.btn(s.en, "small")}</div>`,
       html: `Richtig ist: <b>${U.esc(right)}</b><div class="full-sent">${U.esc(s.en)} ${Speech.btn(s.en, "small")}</div>`,
       sayAfter: s.en }));
@@ -2102,6 +2130,7 @@ const Ex = {
   spellFeedback(item, ans, anyForm) {
     const w = item.w;
     // Hören+Tippen: jede Schreibweise aus dem Buch zählt ("know" und "to know"), Satzzeichen am Ende egal
+    ans = String(ans).replace(/[’`´]/g, "'");   // iPhone setzt gern ein „schönes“ Apostroph
     const clean = anyForm ? ans.replace(/[\s.?!]+$/, "").replace(/\s+/g, " ") : ans;
     let tgt = w.sp, d = U.diff(clean, tgt);
     if (anyForm) w.forms.forEach(f => { const d2 = U.diff(clean, f); if (d2.dist < d.dist) { d = d2; tgt = f; } });
@@ -2120,8 +2149,8 @@ const Ex = {
   spell_tiles(item, body, foot) {
     const w = item.w, st = Lesson.st;
     const chars = [...w.sp];
-    const slots = chars.map((c, i) => /[A-Za-z]/.test(c) ? null : c); // Leerzeichen/Apostroph sind fest
-    const needed = chars.filter(c => /[A-Za-z]/.test(c));
+    const slots = chars.map((c, i) => /[A-Za-z']/.test(c) ? null : c); // Leerzeichen und Schrägstrich sind fest, der Apostroph ist eine Kachel
+    const needed = chars.filter(c => /[A-Za-z']/.test(c));
     const extraN = (item.isNew || item.wasNew || (st.attempts[w.id + "s"] || 0) >= 2) ? 0 : Math.min(3, Math.ceil(needed.length / 4));
     const alpha = "abcdefghiklmnoprstuwy";
     const extra = []; for (let i = 0; i < extraN; i++) extra.push(U.pick([...alpha]));
@@ -4334,6 +4363,7 @@ const App = {
 
   hint() {
     const A = this.A;
+    if (this.donePacks() < 1) return { mood: "idle", en: "Let's learn!", de: "Lerne im Shop dein erstes Päckchen fertig. Dann kannst du im Zoo putzen, trösten und Spielzeug erspielen." };
     const sadId = A.unlocked.find(id => this.sad(id));
     if (sadId) { const a = this.animal(sadId); return { mood: "encourage", en: "Oh no, someone is sad!", de: `${a.der} ist traurig und weint. Tipp auf das Gehege und tröste ${a.sie}.` }; }
     if (A.event) { const a = this.animal(A.event.animal); return { mood: "encourage", en: "Oh no!", de: `${EVENTS[A.event.type].title} (${a.geh}-Gehege) Hilf mit!` }; }
@@ -4579,7 +4609,7 @@ const App = {
       ${done ? `<p class="small pk-hint">Fertige Päckchen kannst du wiederholen. Die meisten XP gibt es aber für neue Wörter.</p>` : ""}
       ${packs.map(k => `<div class="pk-row ${k.done ? "done" : k.unlocked ? "open" : "locked"}">
         <span class="pk-ico">${k.done ? "✅" : k.unlocked ? "📦" : "🔒"}</span>
-        <button class="pk-name" data-pkwords="${k.index}">${U.esc(k.label)}${k.learned ? `<small class="pk-sit">${this.pips(Math.round(k.words.reduce((n, w) => n + Plan.wordStage(w), 0) / k.words.length))} 🏅 ${k.words.filter(w => Plan.sits(w)).length}/${k.words.length} sitzen</small>` : ""}${k.done ? `<small class="pk-xp">Heute: ${this.reviewXP(setId, k.index).label}</small>` : ""}</button>
+        <button class="pk-name" data-pkwords="${k.index}">${U.esc(k.label)}${k.learned ? (() => { const av = Math.max(1, Math.round(k.words.reduce((n, w) => n + Plan.wordStage(w), 0) / k.words.length)); return `<small class="pk-sit">${this.pips(av)} meist ${STAGES[av].de}</small>`; })() : ""}${k.done ? `<small class="pk-xp">Heute: ${this.reviewXP(setId, k.index).label}</small>` : ""}</button>
         ${k.done ? `<button class="pk-rep" data-reppack="${k.index}">🔁 Nochmal</button>` : `<span class="pk-n">${k.learned}/${k.words.length}</span>`}</div>`).join("")}
     </details>`;
   },
@@ -4604,13 +4634,13 @@ const App = {
     const A = this.A, set = Data.set(A.setId), S = this.setStages(A.setId), learned = S.total - S.n[0];
     if (!learned) return "";
     const due = Plan.dueWords().length, soon = set.words.filter(w => Plan.refreshSoon(w)).length;
-    const seg = [1, 2, 3, 4, 5, 6].map(i => S.n[i] ? `<div style="flex:${S.n[i]};background:${STAGES[i].col}" title="Stufe ${i}: ${S.n[i]}"></div>` : "").join("");
+    const row = (i, label, col, n) => `<button class="st-row" ${i ? `data-stagerow="${i}"` : "disabled"}><span class="st-name">${i ? `<i style="background:${col}"></i>${i} ` : ""}${label}</span>
+        <span class="st-track"><span style="width:${Math.round(100 * n / S.total)}%;background:${col}"></span></span><b>${n}</b></button>`;
     return `<section class="card" id="shop-stages">
         <div class="card-title">🏅 Wie gut sitzen deine Wörter?</div>
-        <div class="sc-sub"><b>${S.sits} von ${S.total} Wörtern sitzen</b> · ${U.esc(set.title)}</div>
-        <div class="progress gold"><div style="width:${Math.round(100 * S.sits / S.total)}%"></div></div>
-        <div class="st-bar">${seg}<div style="flex:${S.n[0]}" class="st-rest"></div></div>
-        <div class="st-legend">${[1, 2, 3, 4, 5, 6].map(i => `<span><i style="background:${STAGES[i].col}"></i>${i} ${STAGES[i].de} <b>${S.n[i]}</b></span>`).join("")}</div>
+        <div class="sc-sub"><b>${learned} von ${S.total} Wörtern gelernt</b> · ${U.esc(set.title)}</div>
+        <div class="st-rows">${[1, 2, 3, 4, 5, 6].map(i => row(i, STAGES[i].de, STAGES[i].col, S.n[i])).join("")}${row(0, "noch nicht gelernt", "#d9cbb0", S.n[0])}</div>
+        <p class="small st-tip">Tipp auf eine Stufe, dann siehst du ihre Wörter.</p>
         <p class="small">Jedes Wort steigt eine Stufe, wenn du es richtig weißt, sobald es wieder dran ist. Ab Stufe 6 sitzt es!
           ${due ? `<br>🔁 <b>Heute ${due === 1 ? "ist 1 Wort" : "sind " + due + " Wörter"} wieder dran.</b> Sie kommen beim Putzen, Trösten, Spielzeug-Erspielen und in neuen Päckchen.` : "<br>🔁 Heute ist kein Wort mehr dran – super!"}</p>
         <button class="btn" data-wordlist>📋 Wörterliste mit Stufen</button>
@@ -4618,17 +4648,27 @@ const App = {
         <button class="btn" data-exam>📝 Fit für die Klassenarbeit</button>
       </section>`;
   },
-  openWordList(setId, packIndex) {
-    const packs = Plan.packs(setId), list = packIndex != null ? [packs[packIndex]] : packs;
-    const S = this.setStages(setId), set = Data.set(setId);
-    const head = packIndex != null
-      ? `<p class="dlg-title">${U.esc(packs[packIndex].label)}</p><p class="dlg-en">${packs[packIndex].words.filter(w => Plan.sits(w)).length} von ${packs[packIndex].words.length} Wörtern sitzen</p>`
-      : `<p class="dlg-title">${U.esc(set.title)} · Wörterliste</p><p class="dlg-en">${S.sits} von ${S.total} Wörtern sitzen</p>`;
-    this.dialog(`${head}
-      <p class="small">📖 = Bedeutung · ✏️ = Rechtschreibung · je mehr Punkte, desto sicherer sitzt das Wort.</p>
-      <div class="wl">${list.map(k => `${packIndex == null ? `<div class="wl-head">${U.esc(k.label)}</div>` : ""}
-        ${k.words.map(w => Plan.isLearned(w) ? this.wordRow(w) : `<div class="wl-row later"><div class="wl-w"><b>${k.unlocked ? "✨ kommt im Päckchen" : "🔒 später"}</b><span>&nbsp;</span></div></div>`).join("")}`).join("")}</div>
-      <button class="btn primary big" data-close>OK</button>`);
+  /* Wörterliste nach Stufen: erst die Stufe, darunter ihre Wörter („sitzt!“ oben).
+     Ein Wort steht in der Stufe seines schwächeren Teils; weichen Bedeutung und Schreiben ab, steht es klein dahinter. */
+  openWordList(setId, packIndex, onlyStage) {
+    const set = Data.set(setId), pack = packIndex != null ? Plan.packs(setId)[packIndex] : null;
+    const words = pack ? pack.words : set.words, total = words.length;
+    const by = [[], [], [], [], [], [], []];
+    words.forEach(w => by[Plan.wordStage(w)].push(w));
+    const learnedN = total - by[0].length;
+    const title = pack ? U.esc(pack.label) : `${U.esc(set.title)} · Wörterliste`;
+    const stages = onlyStage ? [onlyStage] : [6, 5, 4, 3, 2, 1];
+    const item = w => { const m = Plan.stage(w, "m"), sp = w.sp ? Plan.stage(w, "s") : m;
+      return `<div class="wl-row"><div class="wl-w"><b>${U.esc(w.en)}</b><span>${U.esc(w.de)}</span></div>${m !== sp ? `<div class="wl-st"><span>📖 ${m} · ✏️ ${sp}</span></div>` : ""}</div>`; };
+    const groups = stages.filter(i => onlyStage || by[i].length).map(i => `<div class="wl-head st-h"><span><i style="background:${STAGES[i].col}"></i>Stufe ${i} · ${STAGES[i].de}</span><span>${by[i].length} ${by[i].length === 1 ? "Wort" : "Wörter"}</span></div>
+      ${by[i].length ? by[i].map(item).join("") : `<div class="wl-row later"><div class="wl-w"><span>Hier ist gerade kein Wort.</span></div></div>`}`).join("");
+    this.dialog(`<p class="dlg-title">${title}</p><p class="dlg-en">${learnedN} von ${total} Wörtern gelernt</p>
+      <p class="small">Jedes Wort steht in der Stufe, die es gerade erreicht hat. Steht etwas wie „📖 5 · ✏️ 4“ dahinter, ist die Bedeutung schon weiter als das Schreiben.</p>
+      <div class="wl">${groups || `<p class="small">Hier hast du noch keine Wörter gelernt.</p>`}
+        ${!onlyStage && by[0].length ? `<div class="wl-head st-h"><span>✨ noch nicht gelernt</span><span>${by[0].length} ${by[0].length === 1 ? "Wort" : "Wörter"}</span></div>` : ""}</div>
+      ${onlyStage ? `<button class="btn" data-allstages>Alle Stufen ansehen</button>` : ""}
+      <button class="btn primary big" data-close>OK</button>`,
+      d => { const a = d.querySelector("[data-allstages]"); if (a) a.onclick = () => this.openWordList(setId, packIndex); });
   },
   openRefresh(setId) {
     const words = Data.set(setId).words.filter(w => Plan.refreshSoon(w)).sort((a, b) => Plan.wordStage(a) - Plan.wordStage(b));
@@ -4828,6 +4868,7 @@ const App = {
     Speech.bindSettings(app);
     app.querySelectorAll("[data-pkwords]").forEach(b => b.onclick = () => { Sound.play("tap"); this.openWordList(this.A.setId, +b.dataset.pkwords); });
     const wl = app.querySelector("[data-wordlist]"); if (wl) wl.onclick = () => { Sound.play("tap"); this.openWordList(this.A.setId); };
+    app.querySelectorAll("[data-stagerow]").forEach(b => b.onclick = () => { Sound.play("tap"); this.openWordList(this.A.setId, null, +b.dataset.stagerow); });
     const rf = app.querySelector("[data-refresh]"); if (rf) rf.onclick = () => { Sound.play("tap"); this.openRefresh(this.A.setId); };
     const exm = app.querySelector("[data-exam]"); if (exm) exm.onclick = () => { Sound.play("tap"); this.openExam(this.A.setId); };
     const tch = app.querySelector("[data-teacher]"); if (tch) tch.onclick = () => this.teacherLock();
@@ -4889,6 +4930,15 @@ const App = {
     if (ico) ico.classList.add("pop");
   },
   practice(n, title, onDone, shopXP, encId, setId, packIndex) {
+    // Aufgaben am Gehege erst nach dem ersten fertigen Päckchen (sonst gäbe es nur ein, zwei Wörter immer wieder)
+    if (encId && this.donePacks() < 1) {
+      document.querySelectorAll(".dialog").forEach(x => x.hidden = true);
+      this.dialog(`${Mio.svg("encourage")}<p class="dlg-title">First, finish your first pack!</p><p class="dlg-en">Erst das erste Päckchen fertig lernen!</p>
+        <p>Lerne im Shop dein erstes Päckchen fertig. Dann kannst du hier putzen, trösten und Spielzeug erspielen. Mio hilft dir bis dahin.</p>
+        <button class="btn primary big" data-shop>Zum Shop</button><button class="btn ghost" data-close>Später</button>`,
+        d => d.querySelector("[data-shop]").onclick = () => { this.view = "shop"; d.hidden = true; this.render(); });
+      return;
+    }
     const encXP = encId && this.hasFriend(encId) ? ENC_XP_TWO : ENC_XP_ONE;
     const opts = { xp: shopXP ? (typeof shopXP === "object" ? shopXP : null) : encXP, finishTitle: title, finishExtra: () => this.walletNote(), onClose: res => {
       if (res.completed) onDone();
