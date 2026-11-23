@@ -576,7 +576,7 @@ body.in-lesson .bottom-nav { display: none; }
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.30";
+const APP_VERSION = "1.31";
 const TEST_TOOLS = true;
 /* =====================================================================
    VOKABELN – Access 1, Unit 1 (Seite 18 bis 39) und Unit 2 (Seite 40 bis 59)
@@ -1474,10 +1474,11 @@ const Speech = {
     return s;
   },
   sorted() { return this.english().sort((a, b) => this.score(b) - this.score(a)); },
+  /* fest: britisches Englisch, die Standardstimme des Geräts (iPhone: Daniel) – keine Auswahl, keine Spaß-Stimmen */
   choose() {
-    const list = this.sorted();
-    const want = Store.data && Store.data.settings.voice;
-    this.voice = (want && list.find(v => v.voiceURI === want)) || list[0] || null;
+    const gb = this.english().filter(v => /^en[-_]GB/i.test(v.lang));
+    this.voice = gb.find(v => v.default) || gb.find(v => /^Daniel\b/i.test(v.name) && !/premium|enhanced|erweitert/i.test(v.name))
+      || gb.find(v => /Google UK English/i.test(v.name)) || gb.find(v => v.localService) || gb[0] || null;
   },
   init() {
     if (!this.ok) return;
@@ -1490,7 +1491,7 @@ const Speech = {
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text).replace(/\s*\/\s*/g, ", "));
-      u.lang = this.voice ? this.voice.lang : "en-GB";
+      u.lang = "en-GB";
       if (this.voice) u.voice = this.voice;
       u.rate = slow ? 0.6 : 0.9;
       speechSynthesis.speak(u);
@@ -1507,8 +1508,8 @@ const Speech = {
   },
   section() {
     return `<section class="card voices"><p class="bk-title">🗣️ Stimme zum Vorlesen</p>
-      <p class="small">Tippe auf eine Stimme, um sie zu hören und auszuwählen.</p>
-      <div data-voice-list></div></section>`;
+      <p class="small">Vorgelesen wird immer in britischem Englisch mit der Standardstimme des Geräts${this.voice ? ` (${U.esc(this.label(this.voice).name)})` : ""}.</p>
+      <button class="btn" data-testsay>▶ Stimme anhören</button></section>`;
   },
   bindSettings(root) {
     const box = root.querySelector("[data-voice-list]");
@@ -3561,6 +3562,8 @@ const FRIENDS = {
 /* Zweites Tier: das erste kostet 250 XP wie bisher, jedes weitere 50 XP mehr (die Löwin hat ihren eigenen Preis).
    Tierbabys kommen nur in Gehege, in denen zwei Tiere wohnen. */
 const FRIEND_PRICE = 250;
+/* Prüfwert des Lehrkräfte-Passworts (das Passwort selbst steht nicht im Code) */
+const TEACHER_PW = "2d3v53ti4ew";
 const FRIEND_STEP = 50;
 /* Mio-Joker: für je so viele insgesamt verdiente XP gibt es einen Joker (nichts wird abgezogen) */
 const JOKER_XP = 1000;
@@ -4792,12 +4795,12 @@ const App = {
 
   /* Lehrkräfte und Eltern: Abstände der Stufen, Tagesgrenze, Testwerkzeuge – hinter einer kleinen Rechenaufgabe */
   teacherSection() {
-    if (!this.teacher) return `<section class="card"><div class="card-title">👩‍🏫 Für Lehrkräfte und Eltern</div>
-      <p class="small">Einstellungen für die Lernstufen${TEST_MODE ? " und Testwerkzeuge" : ""}.</p>
-      <button class="btn" data-teacher>Öffnen</button></section>`;
+    if (!this.teacher) return `<section class="card"><div class="card-title">👩‍🏫 Für Lehrkräfte</div>
+      <p class="small">Einstellungen für die Lernstufen${TEST_MODE ? " und Testwerkzeuge" : ""}. Nur mit Passwort.</p>
+      <button class="btn" data-teacher>🔒 Öffnen</button></section>`;
     const d = Plan.stageDays(), names = ["Stufe 1 → 2", "Stufe 2 → 3", "Stufe 3 → 4", "Stufe 4 → 5", "Stufe 5 → 6", "Kontrolle bei Stufe 6"];
     return `<section class="card teacher">
-      <div class="card-title">👩‍🏫 Für Lehrkräfte und Eltern</div>
+      <div class="card-title">👩‍🏫 Für Lehrkräfte</div>
       <p class="small"><b>Abstände der Lernstufen</b> – nach so vielen Tagen ist ein Wort wieder dran:</p>
       <div class="t-grid">${names.map((n, i) => `<label>${n}<input type="number" min="1" max="365" inputmode="numeric" data-sd="${i}" value="${d[i]}"></label>`).join("")}</div>
       <p class="small">Nach einer Pause von ${CONFIG.BREAK_DAYS} Tagen oder mehr (z. B. Ferien): höchstens <input type="number" min="5" max="200" inputmode="numeric" class="t-max" data-dmax value="${Plan.dailyMax()}"> fällige Abfragen am ersten Tag, der Rest verteilt sich auf die folgenden Tage.</p>
@@ -4808,14 +4811,19 @@ const App = {
       <button class="btn ghost" data-teacherclose>Bereich schließen</button>
     </section>`;
   },
+  /* Passwort für Lehrkräfte: im Code steht nur ein Prüfwert, nicht das Passwort selbst */
+  pwHash(str, seed = 7) { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (let i = 0, ch; i < str.length; i++) { ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); },
   teacherLock() {
-    const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
-    const d = this.dialog(`<p class="dlg-title">👩‍🏫 Nur für Erwachsene</p><p>Wie viel ist <b>${a} × ${b}</b>?</p>
-      <input class="type-in" type="text" inputmode="numeric" data-tans ${U.inputAttrs}>
+    const d = this.dialog(`<p class="dlg-title">👩‍🏫 Nur für Lehrkräfte</p><p>Bitte das Passwort eingeben.</p>
+      <input class="type-in" type="password" data-tans autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <p class="bk-err" data-terr></p>
       <button class="btn primary big" data-tgo>Öffnen</button><button class="btn ghost" data-close>Abbrechen</button>`);
     const inp = d.querySelector("[data-tans]");
-    const go = () => { if (+inp.value === a * b) { this.teacher = true; d.hidden = true; this.render(true); } else d.querySelector("[data-terr]").textContent = "Das stimmt leider nicht."; };
+    const go = () => { if (this.pwHash(inp.value.trim()) === TEACHER_PW) { this.teacher = true; d.hidden = true; this.render(true); } else { d.querySelector("[data-terr]").textContent = "Das Passwort stimmt leider nicht."; inp.value = ""; } };
     d.querySelector("[data-tgo]").onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
     setTimeout(() => inp.focus(), 50);
   },
