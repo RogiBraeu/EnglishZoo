@@ -580,13 +580,28 @@ body.in-lesson .bottom-nav { display: none; }
 .pi p, .pi li { font-size: 15px; line-height: 1.45; }
 .pi ul, .pi ol { padding-left: 22px; margin: 4px 0 8px; }
 .pi li { margin-bottom: 6px; }
+/* Weihnachtsdeko: Flackern, Schaukeln, Glitzern */
+.scene .flick.f1 { animation: flickB 0.9s steps(1) infinite; }
+.scene .flick.f0 { animation: flickA 0.9s steps(1) infinite; }
+@keyframes flickA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes flickB { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+.scene .x-swing { animation: xSwing 2.4s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes xSwing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.scene .x-bob { animation: xBob 2.2s ease-in-out infinite; }
+.scene .x-bob.b1 { animation-delay: -0.7s; } .scene .x-bob.b2 { animation-delay: -1.4s; }
+@keyframes xBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6%); } }
+.scene .x-twinkle { animation: xTwinkle 1.8s ease-in-out infinite; }
+@keyframes xTwinkle { 0%, 100% { filter: brightness(1); transform: scale(1); } 50% { filter: brightness(1.35); transform: scale(1.12); } }
+.scene .x-glow { animation: xGlow 1.4s ease-in-out infinite; }
+@keyframes xGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+@media (prefers-reduced-motion: reduce) { .scene .flick.f1 { display: none; } .scene .flick.f0, .scene .x-swing, .scene .x-bob, .scene .x-twinkle, .scene .x-glow { animation: none; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.34";
+const APP_VERSION = "1.35";
 const TEST_TOOLS = true;
 /* =====================================================================
    VOKABELN – Access 1, Unit 1 (Seite 18 bis 39) und Unit 2 (Seite 40 bis 59)
@@ -1190,6 +1205,16 @@ const Plan = {
     const s = Store.data.words[w.id];
     return this.wordStage(w) <= 2 || (s.ref != null && U.today() - s.ref <= 14);
   },
+  /* erledigte fällige Wiederholungen insgesamt; alte Spielstände starten mit einer Schätzung aus den Stufen */
+  reviewsDone() {
+    const d = Store.data;
+    if (d.reviewsDone == null) {
+      let n = 0;
+      Data.words.forEach(w => { if (!this.isLearned(w)) return; ["m", "s"].forEach(p => { const t = this.track(w, p); if (t) n += t.st - 1; }); });
+      d.reviewsDone = n;
+    }
+    return d.reviewsDone;
+  },
   countedToday() { const c = Store.data.dueCount; return c && c.day === U.today() ? c.n : 0; },
   /* Heute fällige Abfragen (Wort + Teil). Reihenfolge: wer im Verhältnis zu seinem Abstand am längsten
      überfällig ist, kommt zuerst (so bleibt kein Wort ewig liegen); bei Gleichstand die niedrigere Stufe. */
@@ -1277,6 +1302,8 @@ const Plan = {
      Rückgabe: { counted, from, to } für die Anzeige */
   reviewResult(w, ok, part, type) {
     const r = this.reviewOne(w, ok, part);
+    // Fleiß-Zähler: jede erledigte fällige Wiederholung zählt, richtig oder falsch (freiwilliges Üben nicht)
+    if (r.counted) { Store.data.reviewsDone = this.reviewsDone() + 1; Store.save(); }
     if (r.counted && ok && part === "s" && (type === "spell_tiles" || type === "spell_gap") && this.spellMeaning() && this.isDueNow(w, "m")) {
       const r2 = this.reviewOne(w, true, "m", true);
       r.alsoM = r2; r.sits = r.sits || r2.sits;
@@ -2889,9 +2916,16 @@ const Scene = {
     } else if (hab === "forest") {
       this.fill(g, 3, 5, 58, 35, "#5fae45"); this.speck(g, r, 3, 5, 58, 35, 60, ["#4f9a3c", "#79c85a"]);
       this.tree(g, 11, 14, true, L); this.tree(g, 53, 15, true, L); this.tree(g, 44, 10, false, L);
-      this.fill(g, 20, 20, 12, 2, "#7a4b2a"); this.fill(g, 20, 20, 12, 1, "#9a6a3a"); this.fill(g, 21, 22, 2, 12, "#7a4b2a");
-      // zweite Sitzstange, sobald eine zweite Eule da ist
-      if (extra.perch2) { this.fill(g, 38, 26, 13, 2, "#7a4b2a"); this.fill(g, 38, 26, 13, 1, "#9a6a3a"); this.fill(g, 48, 28, 2, 8, "#7a4b2a"); }
+      if (extra.cane) {
+        // Weihnachten: die Sitzstange ist eine rot-weiße Zuckerstange
+        const st = (x0, y0, w, h, horiz) => { for (let i = 0; i < (horiz ? w : h); i++) this.fill(g, horiz ? x0 + i : x0, horiz ? y0 : y0 + i, horiz ? 1 : w, horiz ? h : 1, (i >> 1) % 2 ? "#ffffff" : "#d94848"); };
+        st(20, 20, 12, 2, true); st(21, 22, 2, 12, false); this.fill(g, 31, 22, 2, 2, "#d94848");
+        if (extra.perch2) { st(38, 26, 13, 2, true); st(48, 28, 2, 8, false); this.fill(g, 37, 28, 2, 2, "#ffffff"); }
+      } else {
+        this.fill(g, 20, 20, 12, 2, "#7a4b2a"); this.fill(g, 20, 20, 12, 1, "#9a6a3a"); this.fill(g, 21, 22, 2, 12, "#7a4b2a");
+        // zweite Sitzstange, sobald eine zweite Eule da ist
+        if (extra.perch2) { this.fill(g, 38, 26, 13, 2, "#7a4b2a"); this.fill(g, 38, 26, 13, 1, "#9a6a3a"); this.fill(g, 48, 28, 2, 8, "#7a4b2a"); }
+      }
     } else if (hab === "savanna") {
       this.fill(g, 3, 5, 58, 35, "#e8c96f"); this.speck(g, r, 3, 5, 58, 35, 70, ["#d4b05a", "#f2da8c"]);
       const tuft = L === "autumn" || L === "late" ? ["#b8a040", "#c9b04a"] : ["#8f9e3a", "#a8b84a"];
@@ -3511,6 +3545,36 @@ const PWA = {
   }
 };
 
+/* Weihnachts- und Winterdeko */
+Object.assign(SPR, {
+  snowman: [".....kkk.....", ".....kHk.....", ".....kHk.....", "....kkkkk....", "....kwwwk....", "...kwkwkwk...", "...kwwowwk...", "...kSSSSSk...", "n.kwwwwSwwk.n", ".nkwwkwSwwkn.", "..kwwwwwwwk..", ".kwwwwkwwwwk.", ".kwwwwwwwwwk.", "..kkkkkkkkk.."],
+  snowman_wink: [".....kkk.....", ".....kHk.....", ".....kHk.....", "....kkkkk....", "....kwwwk....", "...kwkwwwk...", "...kwwokkk...", "...kSSSSSk...", "n.kwwSwwwwk.n", ".nkwwSwkwwkn.", "..kwwwwwwwk..", ".kwwwwkwwwwk.", ".kwwwwwwwwwk.", "..kkkkkkkkk.."],
+  snowman_beanie: ["......w......", ".....kHk.....", "....kHHHk....", "....kwHwk....", "....kwwwk....", "...kwkwkwk...", "...kwwowwk...", "...kSSSSSk...", "n.kwwwwSwwk.n", ".nkwwkwSwwkn.", "..kwwwwwwwk..", ".kwwwwkwwwwk.", ".kwwwwwwwwwk.", "..kkkkkkkkk.."],
+  snowman_shades: [".....kkk.....", ".....kHk.....", ".....kHk.....", "....kkkkk....", "....kwwwk....", "...kkkwkkk...", "...kwwowwk...", "...kSSSSSk...", "n.kwwwwSwwk.n", ".nkwwkwSwwkn.", "..kwwwwwwwk..", ".kwwwwkwwwwk.", ".kwwwwwwwwwk.", "..kkkkkkkkk.."],
+  snowman_broom: [".....kkk...Y.", ".....kHk..YYY", ".....kHk..YnY", "....kkkkk..n.", "....kwwwk..n.", "...kwkwkwk.n.", "...kwwowwk.n.", "...kSSSSSk.n.", "n.kwwwwSwwknn", ".nkwwkwSwwkn.", "..kwwwwwwwkn.", ".kwwwwkwwwwk.", ".kwwwwwwwwwk.", "..kkkkkkkkk.."],
+  candles_a: [".......y..", "......yoy.", "..y....k..", ".yoy..kBk.", "..k...kBk.", ".kBk..kBk.", ".kBk..kBk.", ".kBk..kBk.", "kYYYYYYYYk", ".kkkkkkkk."],
+  candles_b: ["......y...", "......oy..", "...y...k..", "..oy..kBk.", "..k...kBk.", ".kBk..kBk.", ".kBk..kBk.", ".kBk..kBk.", "kYYYYYYYYk", ".kkkkkkkk."],
+  xlantern_a: ["..kkk..", ".k...k.", "kkkkkkk", "kBkykBk", "kBkokBk", "kBkykBk", "kBkkkBk", "kkkkkkk", ".kBBBk.", "kkkkkkk"],
+  xlantern_b: ["..kkk..", ".k...k.", "kkkkkkk", "kBkokBk", "kBkykBk", "kBkykBk", "kBkkkBk", "kkkkkkk", ".kBBBk.", "kkkkkkk"],
+  cane: ["..kkkk.", ".kRwRwk", "kwkkkRk", "kRk.kwk", ".k..kRk", "....kwk", "....kRk", "....kwk", "....kRk", "....kwk", "....kRk", "....kkk"],
+  xtree2: ["......y......", ".....yYy.....", "......y......", ".....LLL.....", "....LwLLL....", "...LLLwLBL...", "....LLLw.....", "...LBLLLwL...", "..LLLLLLLwL..", "...LwLLCLL...", "..LLLwLLLLL..", ".LCLLLwLLLBL.", "LLLLLLLLwLLLL", "......n......", ".....nnn....."],
+  xtree3: ["..y.....y....", "...y.y.y.....", "....yYy......", "..yyYYYyy....", "....yYy......", "...y.L.y.....", "....LLL......", "...LLBLL.....", "..LLLLLCL....", ".LCLLLLLLL...", "LLLLLBLLLLL..", ".....n.......", "....nnn......"],
+  igloo_a: ["....kkkkkk....", "..kkwwwwwwkk..", ".kwwgwwwwgwwk.", "kwwwwwgwwwwwwk", "kwgwwkkkkwwgwk", "kwwwkyyyykwwwk", "kwwwkyooykwwgk", "kgwwkyyyykwwwk", "kkkkkkkkkkkkkk"],
+  igloo_b: ["....kkkkkk....", "..kkwwwwwwkk..", ".kwwgwwwwgwwk.", "kwwwwwgwwwwwwk", "kwgwwkkkkwwgwk", "kwwwkoyyykwwwk", "kwwwkyyoykwwgk", "kgwwkyoyykwwwk", "kkkkkkkkkkkkkk"],
+  xball: [".kk.", "kBwk", "kBBk", ".kk."],
+  mistletoe: ["...k...", "...n...", ".LLnLL.", "LlLrLlL", ".LLrLL.", "...w...", "......."],
+  bellstand: ["knnnnnnnnnk", "kn.rkkkr.nk", "kn.......nk", "kn.......nk", "kn.......nk", "kn.......nk", "kn.......nk", "kn.......nk", "kn.......nk", "kn.......nk", "kn.......nk", "kk.......kk"],
+  bell: ["..k..", ".kYk.", "kYyYk", "kYyYk", "kYYYk", "kkkkk", "..k.."],
+  sled: ["....kkkk.kkkk..", "....kByk.kCyk..", "....kyyk.kyyk..", "....kByk.kCyk..", ".kkkkkkkkkkkkk.", ".krrrrrrrrrrrk.", ".kkkkkkkkkkkkk.", "..k.......k....", "kkkkkkkkkkkkkk.", ".............kk"],
+  brushx: ["..kkkkk......", ".krwrwrk.....", ".kwkkrwk.....", ".krkkwrkkkkkk", "..k.krwkNNNNk", "....kwrkyYyYk", "....krwkYyYyk", "....kwrkyYyYk", "....krwkkkkkk", "....kwrk.....", "....krwk.....", "...kkwrkk....", "...knnnnk....", "...kkkkkk...."],
+  yarnx: [".kkkk.", "krwrwk", "kwrwrk", "krwrwk", "kwrwrk", ".kkkkr", ".....r"],
+  xstar: ["...y...", "..yYy..", "yyyYyyy", ".yYYYy.", "..yYy..", ".yy.yy.", "y.....y"],
+  wreath0: ["...............", "...............", "..r..r...r..r..", "..r..r...r..r..", ".lLLrLLlLLrLLl.", "lLwLLlLLLlLLwLl", ".lLLlLLLLLlLLl."],
+  wreath1: ["..y............", "..o............", "..r..r...r..r..", "..r..r...r..r..", ".lLLrLLlLLrLLl.", "lLwLLlLLLlLLwLl", ".lLLlLLLLLlLLl."],
+  wreath2: ["..y..y.........", "..o..o.........", "..r..r...r..r..", "..r..r...r..r..", ".lLLrLLlLLrLLl.", "lLwLLlLLLlLLwLl", ".lLLlLLLLLlLLl."],
+  wreath3: ["..y..y...y.....", "..o..o...o.....", "..r..r...r..r..", "..r..r...r..r..", ".lLLrLLlLLrLLl.", "lLwLLlLLLlLLwLl", ".lLLlLLLLLlLLl."],
+  wreath4: ["..y..y...y..y..", "..o..o...o..o..", "..r..r...r..r..", "..r..r...r..r..", ".lLLrLLlLLrLLl.", "lLwLLlLLLlLLwLl", ".lLLlLLLLLlLLl."]
+});
 /* Löwe (8. Gehege), Löwin, Löwen-Baby und Jutesack */
 Object.assign(SPR, {
   lion: ["...kkkkk.............", "..knnnnnk............", ".knnNNNnnk...........", "knnyyyyyNnk..........", "knykyykyNnkkkkkkkkk..", "knyyyyyyNnyyyyyyyyyk.", "knyybyyyNnyyyyyyyyyk.", "knywwyyNnyyyyyyyyyyk.", ".knnnnNnkyyyyyyyyyykb", "..knnnnkYyyyyyyyyyYkb", "...kkkkkYykkkkkkkYyk.", "....kyyk.......kyyk..", "....kyyk.......kyyk..", "....kkkk.......kkkk.."],
@@ -3534,7 +3598,7 @@ const ANIMALS = [
   { id: "tiger", er: "Er", en: "tiger", enPl: "tigers", geh: "Tiger", eye: [2, 3], fuer: "den Tiger", name: "Tiger", der: "Der Tiger", sie: "ihn", food: "meat", habitat: "jungle", pos: [18, 21] },
   { id: "giraffe", er: "Sie", en: "giraffe", enPl: "giraffes", geh: "Giraffen", eye: [3, 3], fuer: "die Giraffe", name: "Giraffe", der: "Die Giraffe", sie: "sie", food: "feed", habitat: "savanna", pos: [18, 12] },
   // 8. Gehege: kommt nicht über Päckchen, sondern wenn genug Wörter sitzen (Stufe 6)
-  { id: "lion", er: "Er", en: "lion", enPl: "lions", geh: "Löwen", eye: [3, 4], fuer: "den Löwen", name: "Löwe", der: "Der Löwe", sie: "ihn", food: "meat", habitat: "savanna", pos: [26, 22], need: "solid", needN: 100 }
+  { id: "lion", er: "Er", en: "lion", enPl: "lions", geh: "Löwen", eye: [3, 4], fuer: "den Löwen", name: "Löwe", der: "Der Löwe", sie: "ihn", food: "meat", habitat: "savanna", pos: [26, 22], need: "solid", needN: 100, needAlt: 4200 }
 ];
 const FOODS = {
   fish: { en: "fish", name: "Fisch", price: 35 },
@@ -3596,8 +3660,39 @@ const DECOS = [
   { id: "ghost", season: "autumn", name: "Kleines Gespenst", en: "little ghost", price: 120, slot: "air" },
   { id: "presents", season: "xmas", name: "Geschenke", en: "presents", price: 90, slot: "g1" },
   { id: "xtree", season: "xmas", name: "Tannenbaum", en: "Christmas tree", price: 150, slot: "g2" },
-  { id: "lights", season: "xmas", name: "Lichterkette", en: "fairy lights", price: 120, slot: "fence" }
+  { id: "lights", season: "xmas", name: "Lichterkette", en: "fairy lights", price: 120, slot: "fence" },
+  { id: "snowman", season: "xmas", also: ["winter"], name: "Schneemann", en: "snowman", price: 90, slot: "g3" },
+  { id: "candles", season: "xmas", name: "Kerzen", en: "candles", price: 60, slot: "g4" },
+  { id: "cane", season: "xmas", name: "Zuckerstange", en: "candy cane", price: 60, slot: "g5" },
+  { id: "special", season: "xmas", name: "Besonderes Weihnachtsteil", en: "special Christmas decoration", price: 120, per: true }
 ];
+/* das besondere Weihnachtsteil – für jedes Tier ein eigenes */
+const XSPECIAL = {
+  penguin: { name: "Iglu mit Kerze", en: "igloo with a candle", frames: ["igloo_a", "igloo_b"], pos: [12, 16] },
+  seal: { name: "Weihnachtskugeln im Becken", en: "Christmas baubles in the pool", sprite: "xball", balls: [[19, 19, "#e8475f"], [33, 26, "#f4c430"], [46, 20, "#4D96FF"]] },
+  owl: { name: "Mistelzweig", en: "mistletoe", sprite: "mistletoe", pos: [31, 30], cls: "x-swing", outline: true },
+  elephant: { name: "Glocke", en: "bell", sprite: "bellstand", pos: [10, 21], bell: [10, 18] },
+  zebra: { name: "Schlitten mit Geschenken", en: "sled with presents", sprite: "sled", pos: [27, 19] },
+  tiger: { name: "Rot-weißes Wollknäuel (kommt, wenn das Spielzeug erspielt ist)", en: "red and white ball of wool", sprite: "yarnx", pos: [30, 31], toy: true },
+  giraffe: { name: "Stern im Baum", en: "star in the tree", sprite: "xstar", pos: [49, 7], cls: "x-twinkle" },
+  lion: { name: "Adventskranz", en: "Advent wreath", wreath: true, pos: [46, 23] }
+};
+/* Plätze der neuen Deko (Anker unten in der Mitte), mit Ausnahmen je Gehege */
+const XMAS_SLOTS = { g3: [22, 39], g4: [44, 39], g5: [5, 27] };
+/* Feste Plätze der Weihnachts- und Winterdeko je Gehege (Anker unten in der Mitte, Gehege 64×44),
+   so verteilt, dass sich nichts in einer Ecke drängt und nichts über dem Zaun hängt */
+const XMAS_POS = {
+  penguin: { presents: [22, 37], xtree: [47, 36], snowman: [11, 34], candles: [56, 29], cane: [36, 29] },
+  seal: { presents: [22, 37], xtree: [55, 34], snowman: [10, 36], candles: [42, 37], cane: [6, 24] },
+  owl: { presents: [44, 37], xtree: [56, 37], snowman: [9, 35], candles: [19, 37] },
+  elephant: { presents: [42, 37], xtree: [55, 25], snowman: [10, 31], candles: [56, 37], cane: [24, 37] },
+  zebra: { presents: [21, 37], xtree: [10, 31], snowman: [41, 36], candles: [44, 20] },
+  tiger: { presents: [21, 37], xtree: [42, 37], snowman: [10, 30], candles: [56, 28], cane: [38, 18] },
+  giraffe: { presents: [42, 37], xtree: [55, 37], snowman: [10, 30], candles: [20, 37], cane: [44, 24] },
+  lion: { presents: [42, 38], xtree: [36, 19], snowman: [10, 35], candles: [21, 31], cane: [57, 20] }
+};
+const XMAS_SLOT_FIX = { owl: { g3: [40, 39], g4: [48, 39] }, elephant: { g4: [57, 40], g5: [60, 24] }, tiger: { g3: [6, 39], g4: [57, 39], g5: [30, 18] },
+  lion: { g3: [13, 40], g4: [22, 31], g5: [37, 29] } };
 /* Jedes Gehege hat sein eigenes Gespenst (Aussehen) – die Aktion steht im CSS (g-<tier>) */
 const GHOSTS = {
   penguin: { name: "ghost", map: { w: "#dff3ff" } },                       // schlittert übers Eis
@@ -3978,6 +4073,7 @@ const TROPHIES = [
   { id: "full_zoo", shape: "heart", metal: "bronze", name: "Voller Zoo", desc: "Alle Tiere wohnen in deinem Zoo.", test: z => z.A.unlocked.length >= ANIMALS.length },
   { id: "first_friend", shape: "medal", metal: "ruby", name: "Erster Freund", desc: "Schenk einem Tier einen Freund.", test: z => ANIMALS.some(a => z.hasFriend(a.id)) },
   { id: "autumn_zoo", shape: "cup", metal: "bronze", name: "Herbstzoo", desc: "Schmück jedes Gehege mit Herbst-Deko.", test: z => z.A.unlocked.length >= 2 && z.A.unlocked.every(id => DECOS.some(d => d.season === "autumn" && z.hasDeco(d.id, id))) },
+  { id: "winter_wonder", shape: "star", metal: "silver", name: "Winterwunderland", desc: "In jedem Gehege steht ein Schneemann.", test: z => z.A.unlocked.length >= 2 && z.A.unlocked.every(id => z.hasDeco("snowman", id)) },
   { id: "xmas_zoo", shape: "star", metal: "ruby", name: "Weihnachtszoo", desc: "Schmück jedes Gehege mit Weihnachtsdeko.", test: z => z.A.unlocked.length >= 2 && z.A.unlocked.every(id => DECOS.some(d => d.season === "xmas" && z.hasDeco(d.id, id))) },
   { id: "joker", shape: "star", metal: "silver", name: "Mios Hilfe", desc: "Bekomme deinen ersten Mio-Joker.", test: z => (z.A.jokerAwarded || 0) >= 1 },
   { id: "all_friends", shape: "heart", metal: "gold", name: "Jeder hat einen Freund", desc: "In allen Gehegen wohnen zwei Tiere.", test: z => ANIMALS.every(a => z.A.unlocked.includes(a.id) && z.hasFriend(a.id)) },
@@ -3995,11 +4091,14 @@ const BABIES = [
   { id: "seal", name: "Robben-Baby", en: "seal pup", words: 100, k: "powerDays", n: 5 },
   { id: "owl", name: "Eulen-Küken", en: "owlet", hatch: true, words: 150, k: "happyWeeks", n: 2 },
   { id: "elephant", name: "Elefanten-Baby", en: "elephant calf", words: 200, k: "perfectPacks", n: 10 },
-  { id: "zebra", name: "Zebra-Fohlen", en: "zebra foal", k: "almost", n: 10 },
-  { id: "tiger", name: "Tiger-Baby", en: "tiger cub", k: "almost", n: 30 },
-  { id: "giraffe", name: "Giraffen-Baby", en: "giraffe calf", k: "solid", n: 25 },
-  { id: "lion", name: "Löwen-Baby", en: "lion cub", k: "solid", n: 60 }
+  { id: "zebra", name: "Zebra-Fohlen", en: "zebra foal", k: "almost", n: 10, alt: 400 },
+  { id: "tiger", name: "Tiger-Baby", en: "tiger cub", k: "almost", n: 30, alt: 650 },
+  { id: "giraffe", name: "Giraffen-Baby", en: "giraffe calf", k: "solid", n: 25, alt: 3500 },
+  { id: "lion", name: "Löwen-Baby", en: "lion cub", k: "solid", n: 60, alt: 3800 }
 ];
+/* Fleiß-Weg (alt): Wer viel übt, aber öfter danebenliegt, kommt über die Zahl der erledigten
+   Wiederholungen ans Ziel. Die Schwellen sind per Simulation so gesetzt, dass ein durchschnittliches
+   Kind (80 % richtig) das Ziel zuerst über die Lernstufen erreicht. */
 const BABY_GOALS = {
   almost: { de: n => `${n} Wörter „fast geschafft“ (Stufe 4)`, short: "Wörter fast geschafft" },
   solid: { de: n => `${n} Wörter, die sitzen (Stufe 6)`, short: "Wörter, die sitzen" },
@@ -4019,7 +4118,7 @@ const GATE_STEPS = [
 ];
 const GATE_FAST = 4;   // die ersten Teile dürfen zu zweit am Tag kommen
 /* Saison-Deko am Eingang (Mitte unten, in Pixeln des Eingangs 128×64) */
-const GATE_DECO_POS = { pumpkin: [45, 47], lantern: [96, 42], ghost: [64, 36], presents: [46, 62], xtree: [15, 46] };
+const GATE_DECO_POS = { pumpkin: [45, 47], lantern: [96, 42], ghost: [64, 36], presents: [46, 62], xtree: [15, 46], snowman: [106, 51], candles: [89, 60], cane: [117, 59] };
 
 const App = {
   view: "zoo",
@@ -4077,7 +4176,7 @@ const App = {
       changed = true;
     }
     // Löwe: kommt, wenn genug Wörter sitzen
-    ANIMALS.filter(a => a.need === "solid" && !A.unlocked.includes(a.id) && Plan.solidCount() >= a.needN).forEach(a => {
+    ANIMALS.filter(a => a.need === "solid" && !A.unlocked.includes(a.id) && (Plan.solidCount() >= a.needN || Plan.reviewsDone() >= a.needAlt)).forEach(a => {
       A.unlocked.push(a.id); A.animals[a.id] = { fed: t - 1, clean: t }; A.welcome.push(a.id); changed = true;
     });
     if (changed || first) Store.save();
@@ -4125,7 +4224,15 @@ const App = {
   },
   /* Aussehen der Gehege je Jahreszeit (gratis, nur angedeutet) */
   look() { return { autumn: "autumn", xmas: "winter", winter: "winter", spring: "spring", easter: "spring", latesummer: "late" }[this.season().id] || null; },
-  seasonDecos() { const s = this.season(); return DECOS.filter(d => d.season === s.id); },
+  seasonDecos() { const s = this.season(); return DECOS.filter(d => d.season === s.id || (d.also || []).includes(s.id)); },
+  /* Adventskranz: so viele Kerzen brennen, wie Adventssonntage schon waren (der 4. Advent ist der Sonntag vor dem 25.12.) */
+  adventCandles() {
+    const d = new Date(), y = d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
+    const xmas = new Date(y, 11, 25), a4 = new Date(y, 11, 24 - ((xmas.getDay() + 6) % 7));
+    if (d.getMonth() === 0) return 4;
+    let n = 0; for (let k = 3; k >= 0; k--) { const s = new Date(a4); s.setDate(a4.getDate() - 7 * k); if (d >= s) n++; }
+    return Math.max(1, n);
+  },
   hasDeco(id, aid) { return ((this.A.decos || {})[id] || []).includes(aid); },
   decoVariant(item, aid) {
     const i = Math.max(0, ANIMALS.findIndex(a => a.id === aid)), c1 = DECO_COLORS[i % DECO_COLORS.length], c2 = DECO_COLORS[(i + 3) % DECO_COLORS.length];
@@ -4134,6 +4241,17 @@ const App = {
     if (item.id === "xtree") return { name: "xtree", map: { B: c1, C: c2 }, outline: true };
     if (item.id === "presents") return { name: "presents", map: { B: c1, C: c2 } };
     if (item.id === "lights") return { name: "lightsicon", map: {} };
+    if (item.id === "xtree") return i % 3 === 1 ? { name: "xtree2", map: { B: c1, C: c2 }, outline: true } : i % 3 === 2 ? { name: "xtree3", map: { B: c1, C: c2 }, outline: true } : { name: "xtree", map: { B: c1, C: c2 }, outline: true };
+    if (item.id === "snowman") { const kinds = ["snowman", "snowman_wink", "snowman_beanie", "snowman_shades", "snowman_broom"];
+      return { name: aid === "gate" ? "snowman_broom" : kinds[i % kinds.length], map: { H: c1, S: c2 } }; }
+    if (item.id === "candles") return i % 3 === 2 ? { name: "xlantern_a", frames: ["xlantern_a", "xlantern_b"], map: { B: c1 } } : { name: "candles_a", frames: ["candles_a", "candles_b"], map: { B: i % 2 ? "#ffffff" : c1 } };
+    if (item.id === "cane") return { name: "cane", map: { R: ["#d94848", "#3fa04a", "#3a8fd0"][i % 3] } };
+    if (item.id === "special") { const x = XSPECIAL[aid] || XSPECIAL.penguin;
+      if (x.frames) return { name: x.frames[0], map: {} };
+      if (x.wreath) return { name: "wreath4", map: {} };
+      if (x.balls) return { name: "xball", map: { B: "#e8475f" } };
+      if (x.bell) return { name: "bell", map: {} };
+      return { name: x.sprite, map: {} }; }
     if (item.id === "ghost") return GHOSTS[aid] || { name: "ghost", map: {} };
     return { name: item.id, map: {} };
   },
@@ -4146,10 +4264,41 @@ const App = {
     this.seasonDecos().forEach(item => {
       if (!this.hasDeco(item.id, a.id)) return;
       if (item.slot === "fence") return this.paintLights(el, a);
+      if (item.id === "special") return this.paintSpecial(el, a);
+      if (item.id === "cane" && (a.id === "owl" || a.id === "zebra")) return; // Eule: Sitzstange wird zur Zuckerstange · Zebra: die Kratzbürste
+      const xp = XMAS_POS[a.id] && XMAS_POS[a.id][item.id];
+      if (xp) {
+        const v = this.decoVariant(item, a.id);
+        if (v.frames) return this.paintFlicker(el, v, xp, 64, 44, "deco deco-" + item.id);
+        el.appendChild(Pix.elVar(v.name, v.map, v.outline, "deco deco-" + item.id, xp[0], xp[1], 64, 44));
+        return;
+      }
+      if (XMAS_SLOTS[item.slot]) {
+        const pos = (XMAS_SLOT_FIX[a.id] && XMAS_SLOT_FIX[a.id][item.slot]) || XMAS_SLOTS[item.slot], v = this.decoVariant(item, a.id);
+        if (v.frames) return this.paintFlicker(el, v, pos, 64, 44, "deco deco-" + item.id);
+        el.appendChild(Pix.elVar(v.name, v.map, v.outline, "deco deco-" + item.id, pos[0], pos[1], 64, 44));
+        return;
+      }
       const pos = (DECO_SLOT_FIX[a.id] && DECO_SLOT_FIX[a.id][item.slot]) || DECO_SLOTS[item.slot];
       const v = this.decoVariant(item, a.id);
       el.appendChild(Pix.elVar(v.name, v.map, v.outline, "deco deco-" + item.id + (item.id === "ghost" ? " g-" + a.id : ""), pos[0], pos[1], 64, 44));
     });
+  },
+  /* Flackern: zwei Bilder wechseln sich ab (Kerzen, Laterne, Iglu) */
+  paintFlicker(el, v, pos, W, H, cls) {
+    v.frames.forEach((f, k) => el.appendChild(Pix.elVar(f, v.map, v.outline, cls + " flick f" + k, pos[0], pos[1], W, H)));
+  },
+  /* Der Tiger spielt im Dezember mit dem rot-weißen Wollknäuel statt mit dem normalen */
+  xmasToy(id) { return id === "tiger" && this.hasDeco("special", "tiger") && this.seasonDecos().some(d => d.id === "special"); },
+  xmasBrush(id) { return id === "zebra" && this.hasDeco("cane", "zebra") && this.seasonDecos().some(d => d.id === "cane"); },
+  paintSpecial(el, a) {
+    const x = XSPECIAL[a.id]; if (!x) return;
+    if (x.toy) return;                                                  // das Knäuel kommt nur mit dem Spielzeug (wenn es heute erspielt ist)
+    if (x.frames) return this.paintFlicker(el, { frames: x.frames, map: {} }, x.pos, 64, 44, "deco deco-special");
+    if (x.balls) return x.balls.forEach(([bx, by, c], k) => el.appendChild(Pix.elVar("xball", { B: c }, false, "deco deco-special x-bob b" + k, bx, by, 64, 44)));
+    if (x.wreath) return el.appendChild(Pix.elVar("wreath" + this.adventCandles(), {}, false, "deco deco-special x-glow", x.pos[0], x.pos[1], 64, 44));
+    el.appendChild(Pix.elVar(x.sprite, {}, !!x.outline, "deco deco-special " + (x.cls || ""), x.pos[0], x.pos[1], 64, 44));
+    if (x.bell) el.appendChild(Pix.elVar("bell", {}, false, "deco deco-special x-swing", x.bell[0], x.bell[1], 64, 44));
   },
   /* Lichterkette am Zaun: zwei Lampen-Gruppen blinken abwechselnd */
   paintLights(el, a) {
@@ -4185,22 +4334,24 @@ const App = {
     el.appendChild(box);
   },
   decoCard() {
-    const s = this.season(), items = this.seasonDecos(), A = this.A, targets = A.unlocked.concat("gate"), n = targets.length;
+    const s = this.season(), items = this.seasonDecos(), A = this.A;
     if (!items.length) return `<section class="card" id="shop-deco"><div class="card-title">🎨 ${s.name}-Deko</div><p class="small">Die Deko für diese Jahreszeit kommt bald.</p></section>`;
     return `<section class="card" id="shop-deco"><div class="card-title title-row">🎨 ${s.name}-Deko <span class="pill gold">⭐ ${A.wallet} XP</span></div>
       <p class="small">Schmück deine Gehege! Jedes Teil kaufst du für ein Gehege. Es bleibt bis ${s.until} stehen und kommt nächstes Jahr wieder.</p>
-      ${items.map(it => { const have = targets.filter(id => this.hasDeco(it.id, id)).length;
+      ${items.map(it => { const targets = it.per ? A.unlocked : A.unlocked.concat("gate"), n = targets.length, have = targets.filter(id => this.hasDeco(it.id, id)).length;
+        const till = it.also && it.also.length ? " · bleibt bis Ende Februar" : "";
         return `<div class="food-row"><span class="food-ico" data-decoico="${it.id}"></span>
-          <div class="food-txt"><b>${it.name}</b><span>${have} von ${n} (Gehege + Eingang)</span></div>
+          <div class="food-txt"><b>${it.name}</b><span>${have} von ${n} ${it.per ? "(für jedes Tier ein anderes)" : "(Gehege + Eingang)"}${till}</span></div>
           <button class="buy" data-deco="${it.id}" ${have < n && A.wallet >= it.price ? "" : "disabled"}>${have < n ? "⭐ " + it.price : "✓"}</button></div>`; }).join("")}
     </section>`;
   },
   buyDecoDialog(id) {
     const it = DECOS.find(d => d.id === id), A = this.A;
-    this.dialog(`<p class="dlg-title">🎨 ${it.en[0].toUpperCase() + it.en.slice(1)}</p><p class="dlg-en">${it.name}</p><p>Für welches Gehege? Jedes bekommt seine eigene Farbe.</p>
-      ${A.unlocked.concat("gate").map(aid => { const has = this.hasDeco(id, aid);
+    this.dialog(`<p class="dlg-title">🎨 ${it.en[0].toUpperCase() + it.en.slice(1)}</p><p class="dlg-en">${it.name}</p><p>Für welches Gehege? ${it.per ? "Jedes Tier bekommt sein eigenes Teil." : "Jedes bekommt seine eigene Farbe."}</p>
+      ${(it.per ? A.unlocked : A.unlocked.concat("gate")).map(aid => { const has = this.hasDeco(id, aid);
+        const what = it.per && XSPECIAL[aid] ? XSPECIAL[aid].name : it.id === "cane" && aid === "owl" ? "wird zur Sitzstange 🦉" : it.id === "cane" && aid === "zebra" ? "wird zur Kratzbürste (wenn erspielt)" : "";
         return `<div class="food-row"><span class="food-ico" data-decoprev="${aid}"></span>
-          <div class="food-txt"><b>${aid === "gate" ? "🏛️ Zoo-Eingang" : this.animal(aid).geh + "-Gehege"}</b><span>${has ? "✓ schon geschmückt" : ""}</span></div>
+          <div class="food-txt"><b>${aid === "gate" ? "🏛️ Zoo-Eingang" : this.animal(aid).geh + "-Gehege"}</b><span>${has ? "✓ schon geschmückt" : what}</span></div>
           ${has ? `<span class="have">✓</span>` : `<button class="buy" data-decobuy="${aid}" ${A.wallet >= it.price ? "" : "disabled"}>⭐ ${it.price}</button>`}</div>`; }).join("")}
       ${A.wallet < it.price ? `<p class="small">Zu wenig XP? Löse im Shop neue Wörter!</p>` : ""}
       <button class="btn ghost bi-btn" data-close><span>Close</span><em class="en">Schließen</em></button>`,
@@ -4220,7 +4371,7 @@ const App = {
       d => { this.gateScene(d.querySelector("[data-bigscene]"), true); d.dataset.rerender = "1"; });
     const a = this.animal(aid);
     this.dialog(`<p class="dlg-title">🎨 Geschmückt!</p><div class="enc-big"><div class="scene big" data-bigscene></div></div>
-      <p>The ${it.en} is now in the ${a.en} enclosure.</p><p class="dlg-en">${it.name}: jetzt im ${a.geh}-Gehege.</p>
+      <p>The ${it.per && XSPECIAL[aid] ? XSPECIAL[aid].en : it.en} is now in the ${a.en} enclosure.</p><p class="dlg-en">${it.per && XSPECIAL[aid] ? XSPECIAL[aid].name : it.name}: jetzt im ${a.geh}-Gehege.</p>
       <button class="btn primary big" data-close>Super!</button>`,
       d => { this.scene(d.querySelector("[data-bigscene]"), a, true); d.dataset.rerender = "1"; });
   },
@@ -4484,7 +4635,8 @@ const App = {
   scene(el, a, big, opts) {
     opts = opts || {};
     el.innerHTML = "";
-    const bg = document.createElement("canvas"); bg.className = "bg"; Scene.draw(bg, a, { perch2: a.id === "owl" && this.hasFriend("owl"), look: this.look() }); el.appendChild(bg);
+    const cane = a.id === "owl" && this.hasDeco("cane", "owl") && this.seasonDecos().some(d => d.id === "cane");
+    const bg = document.createElement("canvas"); bg.className = "bg"; Scene.draw(bg, a, { perch2: a.id === "owl" && this.hasFriend("owl"), look: this.look(), cane }); el.appendChild(bg);
     const evNow = this.A.event && this.A.event.animal === a.id ? EVENTS[this.A.event.type] : null;
     if (evNow && evNow.overlay) { const ov = document.createElement("canvas"); ov.className = "bg"; Scene.eventOverlay(ov, evNow.overlay, a); el.appendChild(ov); }
     const F = FRIENDS[a.id], friend = this.hasFriend(a.id);
@@ -4495,8 +4647,10 @@ const App = {
     const toy = TOYS[a.id];
     // Spielzeug, das heute im Gehege liegt (Ball, Wollknäuel, Eisrutsche)
     // die Eisrutsche steht fest im Gehege; Ball und Wollknäuel liegen in der Routine mit drin
-    if (toy.fixed && (this.played(a.id) || opts.play))
-      el.appendChild(Pix.el(toy.sprite, "toy", toy.rest[0], toy.rest[1], 64, 44));
+    if (toy.fixed && (this.played(a.id) || opts.play)) {
+      if (this.xmasBrush(a.id)) el.appendChild(Pix.el("brushx", "toy", toy.rest[0] - 3, toy.rest[1], 64, 44));
+      else el.appendChild(Pix.el(toy.sprite, "toy", toy.rest[0], toy.rest[1], 64, 44));
+    }
     this.paintDeco(el, a);
     if (this.sad(a.id) && !opts.play) {
       // traurig: sitzt da und weint
@@ -4513,13 +4667,14 @@ const App = {
       b.appendChild(Pix.icon("sadheart")); el.appendChild(b);
     } else if (opts.play) {
       // einmaliges Spiel mit dem Spielzeug
-      Routine.mount(el, "play_" + a.id, PLAYS[a.id], { once: true, onEnd: opts.onEnd, sound: true });
-      this.paintBaby(el, a, PLAYS[a.id], "play_" + a.id, mainPos, true);
+      const pl = this.xmasToy(a.id) ? this.swapXmasToy(PLAYS[a.id]) : PLAYS[a.id], pk = "play_" + a.id + (pl !== PLAYS[a.id] ? "_x" : "");
+      Routine.mount(el, pk, pl, { once: true, onEnd: opts.onEnd, sound: true });
+      this.paintBaby(el, a, pl, pk, mainPos, true);
       if (friend) Routine.mount(el, a.id + "_friend", this.friendRoutine(a.id), F.delay ? { delay: F.delay } : {});
     } else if (hu === 0 && ROUTINES[a.id] && !evNow) {
       // satt: das Tier spielt (rutschen, tauchen, fliegen …) – mit Spielzeug auch immer wieder damit
       const withToy = this.played(a.id);
-      const key = withToy ? a.id + "_toy" : a.id, segs = withToy ? this.toyRoutine(a.id) : ROUTINES[a.id];
+      const key = withToy ? a.id + "_toy" + (this.xmasToy(a.id) ? "_x" : "") : a.id, segs = withToy ? this.toyRoutine(a.id) : ROUTINES[a.id];
       Routine.mount(el, key, segs, { sound: true });
       this.paintBaby(el, a, segs, key, mainPos);
       // das zweite Tier macht seine eigene Runde (das Spielzeug gehört beiden)
@@ -4562,7 +4717,12 @@ const App = {
       const right = start[0] > end[0], facesRight = id === "seal";
       segs.push(Object.assign({ f: id, a: end, b: start, t: 1.2, flip: right ? !facesRight : facesRight }, lying ? { fx: [lying] } : {}));
     }
-    return segs.concat(play);
+    const all = segs.concat(play);
+    return this.xmasToy(id) ? this.swapXmasToy(all) : all;
+  },
+  swapXmasToy(segs) {
+    const sw = x => x.f === "yarn" ? Object.assign({}, x, { f: "yarnx" }) : x;
+    return segs.map(sg => sg.fx ? Object.assign({}, sg, { fx: [].concat(sg.fx).map(sw) }) : sg);
   },
 
   paint(root) {
@@ -4910,7 +5070,8 @@ const App = {
       const a = ANIMALS.find(x => x.need), n = Plan.solidCount();
       this.dialog(`<div class="party-mio">${Mio.svg("cheer")}</div><p class="dlg-title">❔ A very special animal</p><p class="dlg-en">Ein ganz besonderes Tier</p>
         <p>Es zieht ein, wenn <b>${a.needN} Wörter sitzen</b> (Stufe 6). Du hast schon <b>${Math.min(n, a.needN)}</b>.</p>
-        <p class="small">Ein Wort sitzt, wenn es immer wieder richtig war – jedes Mal, wenn es dran ist. Dafür braucht es ein paar Wochen Geduld.</p>
+        <p>Oder wenn du <b>${a.needAlt} Wiederholungen</b> geschafft hast. Du hast schon <b>${Math.min(Plan.reviewsDone(), a.needAlt)}</b>. Jede Wiederholung zählt, auch wenn mal etwas falsch war.</p>
+        <p class="small">Ein Wort sitzt, wenn es immer wieder richtig war – jedes Mal, wenn es dran ist. Dafür braucht es ein paar Wochen Geduld. Wiederholungen sind die Wörter, die beim Putzen, Trösten, Spielzeug und in neuen Päckchen mit 🔁 dran sind.</p>
         <button class="btn primary big" data-close>OK</button>`); });
     app.querySelectorAll("[data-pickset]").forEach(b => b.onclick = () => { this.A.setId = b.dataset.pickset; Store.save(); this.render(true); });
     app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => Engine.startNew(this.A.setId, +b.dataset.learn, {
@@ -5219,11 +5380,13 @@ const App = {
   },
   babyProgress(b) {
     const w = Plan.learnedWords().length, g = this.babyStat(b.k), wOk = !b.words || w >= b.words;
-    return { w, g, wOk, gOk: g >= b.n, ok: wOk && g >= b.n };
+    const r = b.alt ? Plan.reviewsDone() : 0, gOk = g >= b.n || (b.alt && r >= b.alt);
+    return { w, g, r, wOk, gOk, ok: wOk && gOk };
   },
   babyGoalText(b) {
     const p = this.babyProgress(b);
-    return (b.words ? `${p.wOk ? "✅" : "📚"} Wörter ${Math.min(p.w, b.words)}/${b.words} · ` : "") + `${p.gOk ? "✅" : "⏳"} ${BABY_GOALS[b.k].de(b.n)} (${Math.min(p.g, b.n)}/${b.n})`;
+    return (b.words ? `${p.wOk ? "✅" : "📚"} Wörter ${Math.min(p.w, b.words)}/${b.words} · ` : "") + `${p.gOk ? "✅" : "⏳"} ${BABY_GOALS[b.k].de(b.n)} (${Math.min(p.g, b.n)}/${b.n})`
+      + (b.alt && !p.gOk ? ` · oder 💪 ${b.alt} Wiederholungen (${Math.min(p.r, b.alt)}/${b.alt})` : "");
   },
   /* Ziel erreicht -> mit zwei Tieren im Gehege kommt das Baby sofort, sonst wartet es (verdient bleibt verdient) */
   checkBabies() {
@@ -5328,6 +5491,7 @@ const App = {
       if (item.slot === "fence") return this.paintGateLights(el);
       const pos = GATE_DECO_POS[item.id]; if (!pos) return;
       const v = this.decoVariant(item, "gate");
+      if (v.frames) return this.paintFlicker(el, v, pos, 128, 64, "deco deco-" + item.id);
       el.appendChild(Pix.elVar(v.name, v.map, v.outline, "deco deco-" + item.id, pos[0], pos[1], 128, 64));
     });
     // Schild mit Namen
@@ -5437,7 +5601,7 @@ const App = {
     const a = this.animal(id);
     Sound.play("finish"); Confetti.burst(150);
     this.dialog(`<p class="dlg-title">🎉 Neues Tier!</p><div class="enc-big"><div class="scene big" data-bigscene></div></div>
-      <p>${a.need ? `🦁 Der König der Tiere! Weil schon ${a.needN} Wörter richtig sitzen, zieht ${a.der.replace(/^D/, "d")} in deinen Zoo ein!` : `${a.der} zieht in deinen Zoo ein!`} ${a.er} frisst gern <b>${FOODS[a.food].name}</b>.</p>
+      <p>${a.need ? `🦁 Der König der Tiere! ${Plan.solidCount() >= a.needN ? `Weil schon ${a.needN} Wörter richtig sitzen` : `Weil du so fleißig wiederholt hast`}, zieht ${a.der.replace(/^D/, "d")} in deinen Zoo ein!` : `${a.der} zieht in deinen Zoo ein!`} ${a.er} frisst gern <b>${FOODS[a.food].name}</b>.</p>
       <button class="btn primary big" data-close>Willkommen!</button>`,
       d => { this.scene(d.querySelector("[data-bigscene]"), a, true); d.dataset.rerender = "1"; });
   },
