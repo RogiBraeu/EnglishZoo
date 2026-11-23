@@ -570,13 +570,23 @@ body.in-lesson .bottom-nav { display: none; }
   border-bottom: 2px solid rgba(0,0,0,.08); position: sticky; top: 0; background: var(--card); }
 .wl-head.st-h span:first-child { display: flex; align-items: center; gap: 6px; }
 .wl-head.st-h span:last-child { font-weight: 700; opacity: .7; font-size: 13px; }
+/* Elterninfo */
+.pi-box { text-align: left; max-height: 60vh; overflow-y: auto; margin: 8px 0; }
+.pi { border-bottom: 1px solid rgba(0,0,0,.08); padding: 4px 2px; }
+.pi summary { cursor: pointer; font-weight: 800; font-size: 17px; padding: 8px 0; list-style: none; }
+.pi summary::-webkit-details-marker { display: none; }
+.pi summary::after { content: " ▾"; }
+.pi[open] summary::after { content: " ▴"; }
+.pi p, .pi li { font-size: 15px; line-height: 1.45; }
+.pi ul, .pi ol { padding-left: 22px; margin: 4px 0 8px; }
+.pi li { margin-bottom: 6px; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.31";
+const APP_VERSION = "1.34";
 const TEST_TOOLS = true;
 /* =====================================================================
    VOKABELN – Access 1, Unit 1 (Seite 18 bis 39) und Unit 2 (Seite 40 bis 59)
@@ -4772,6 +4782,11 @@ const App = {
       </section>
       ${Store.data.settings.speech ? Speech.section() : ""}
       <section class="card">
+        <div class="card-title">👨‍👩‍👧 Für Eltern</div>
+        <p class="small">So funktioniert Mios Zoo: wie gelernt wird, wie lange am Tag sinnvoll ist, welche Belohnungen es gibt und wo die App bewusst bremst.</p>
+        <button class="btn" data-parents>Elterninfo lesen</button>
+      </section>
+      <section class="card">
         <p class="small">Insgesamt verdient: <b>${Store.data.xp} XP</b></p>
         <p class="small">Dein Zoo wird nur auf diesem Handy gespeichert. Es gibt kein Login und es werden keine Daten verschickt.</p>
         <button class="btn" data-reset>Zoo und Fortschritt löschen</button>
@@ -4791,6 +4806,55 @@ const App = {
         <button class="btn" data-addbaby>🍼 Nächstes Tierbaby schenken</button>
         <button class="btn" data-gatetest>🏛️ Eingang testen: +3 Teile (${this.gateCount()}/${this.gateTotal()})</button>
       </section>` : ""}`;
+  },
+
+  /* Elterninfo: was die App tut und nicht tut – einfach erklärt */
+  parentInfo() {
+    const sec = (title, body, open) => `<details class="pi" ${open ? "open" : ""}><summary>${title}</summary>${body}</details>`;
+    this.dialog(`<p class="dlg-title">👨‍👩‍👧 Für Eltern</p><p class="dlg-en">So funktioniert Mios Zoo</p>
+      <div class="pi-box">
+      ${sec("Kurz gesagt", `<p>Mios Zoo ist eine kostenlose Lern-App für die Englisch-Vokabeln der 5. Klasse (Lehrwerk Access). Ihr Kind lernt neue Wörter und wiederholt sie in sinnvollen Abständen. Dafür bekommt es Punkte (XP), mit denen es einen kleinen Zoo versorgt und erweitert.</p>
+        <p>Die App soll zum regelmäßigen Lernen motivieren. Sie ist eine Lern-App mit Spiel-Elementen, kein Spiel mit ein bisschen Lernen.</p>`, true)}
+      ${sec("Wie gelernt wird", `<ul>
+        <li><b>Neue Wörter</b> kommen in kleinen Päckchen von 5 bis 9 Wörtern, sortiert nach den Seiten im Buch.</li>
+        <li><b>Wiederholen in Abständen:</b> Jedes Wort hat eine Lernstufe von 1 bis 6, getrennt für Bedeutung und Rechtschreibung. Ein Wort kommt nach 1, 3, 7, 14 und 30 Tagen wieder dran. Ist es richtig, steigt es eine Stufe. Ab Stufe 6 „sitzt“ es.</li>
+        <li><b>Fehler sind kein Drama:</b> Ein falsches Wort sinkt nur eine Stufe und kommt am nächsten Tag noch einmal.</li>
+        <li><b>Mehr üben ist erlaubt</b>, beschleunigt die Stufen aber nicht. So lohnt es sich nicht, ein Wort an einem Nachmittag fünfmal zu pauken. Verteiltes Wiederholen wirkt nachweislich besser als Lernen am Stück.</li>
+        <li><b>Abwechslung:</b> Auswahlfragen, Lückensätze, Satz-Puzzle, Buchstaben-Kacheln, Hören und Schreiben.</li></ul>`)}
+      ${sec("Wie lange am Tag?", `<p><b>Unsere Empfehlung: 10 bis 20 Minuten am Tag.</b> Kurz und regelmäßig bringt mehr als selten und lange.</p>
+        <ul><li>Ein neues Päckchen dauert etwa 10 Minuten.</li>
+        <li>Die Aufgaben im Zoo sind kurz: Putzen 4 Aufgaben, Trösten und Spielzeug je 3.</li>
+        <li>Ein guter Tag ist zum Beispiel: ein neues Päckchen, danach die Tiere füttern und die Gehege putzen. Dann ist der Zoo „glücklich“ und für heute fertig.</li>
+        <li>Ein paar Tage Pause sind kein Problem. Nach längeren Pausen, etwa in den Ferien, kommen die fälligen Wörter verteilt über mehrere Tage, nicht alle auf einmal.</li></ul>`)}
+      ${sec("Belohnungen – und wo die App bremst", `<p>Ehrlich gesagt: Die App nutzt bewusst Belohnungen, die Kinder motivieren. Dazu gehören Punkte, Jubel mit Konfetti, Lern-Serien, Pokale, Tierbabys und neue Tiere. Solche Belohnungen sprechen das Belohnungssystem im Gehirn an, das auch bei Spielen und sozialen Medien wirkt. Damit das nicht kippt, setzt die App klare Grenzen:</p>
+        <ul><li><b>Man kann fertig werden.</b> Jedes Tier wird nur einmal am Tag gefüttert, Spielzeug gibt es einmal am Tag. Ist alles erledigt, sagt Mio: „Super gemacht! Schau morgen wieder vorbei.“</li>
+        <li><b>Höchstens 3 neue Päckchen am Tag.</b></li>
+        <li><b>Wiederholen bringt immer weniger Punkte:</b> erst volle, dann halbe, dann nur noch wenige XP. Endloses Spielen lohnt sich nicht.</li>
+        <li><b>Die großen Belohnungen brauchen Geduld.</b> Tierbabys und besondere Tiere gibt es für regelmäßiges Lernen über Wochen und für Wörter, die sicher sitzen. Das lässt sich nicht an einem Tag „durchspielen“.</li>
+        <li><b>Keine Strafen:</b> Tiere werden nach einer Pause nur ein bisschen hungrig, nie krank. Nichts geht verloren. In den Ferien passt Mio auf die Tiere auf.</li>
+        <li><b>Keine Werbung, keine Käufe, keine Benachrichtigungen,</b> die zum Öffnen der App drängen.</li></ul>
+        <p>Die Lern-Serie (🔥 Tage am Stück) kann trotzdem Druck machen. Bitte sagen Sie Ihrem Kind, dass eine Pause völlig in Ordnung ist.</p>`)}
+      ${sec("Datenschutz", `<ul><li>Kein Login, kein Konto, keine E-Mail-Adresse.</li>
+        <li>Die App erhebt keine Daten und schickt nichts an einen Server. Alles bleibt auf diesem Gerät.</li>
+        <li>Keine Werbung, kein Tracking, keine Käufe in der App.</li></ul>`)}
+      ${sec("Als App auf den Startbildschirm", `<p>Am besten wird Mios Zoo gleich am ersten Tag als App auf den Startbildschirm gelegt. Öffnen Sie dazu den Link, den Sie von der Lehrkraft bekommen haben.</p>
+        <p><b>iPhone und iPad (Safari):</b></p>
+        <ol><li>Link in <b>Safari</b> öffnen.</li><li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).</li><li><b>„Zum Home-Bildschirm“</b> wählen und mit „Hinzufügen“ bestätigen.</li></ol>
+        <p>Wichtig: Auf dem iPhone haben Safari und die App getrennte Speicher. Bitte immer über das Zoo-Symbol öffnen und nie im privaten Modus, sonst ist der Spielstand weg.</p>
+        <p><b>Android (Chrome):</b></p>
+        <ol><li>Link in <b>Chrome</b> öffnen.</li><li>Erscheint unten „Installieren“, darauf tippen. Sonst oben rechts auf das Menü <b>⋮</b> tippen.</li><li><b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen und bestätigen.</li></ol>
+        <p><b>Samsung Internet:</b> unten auf das Menü <b>≡</b> tippen, dann „Seite hinzufügen zu“ und „Startbildschirm“ wählen.</p>
+        <p>Auf Android teilen sich Browser und App den Speicher. Den privaten Modus (Inkognito) bitte trotzdem nicht benutzen.</p>`)}
+      ${sec("Spielstand sichern", `<p>Der Spielstand liegt nur auf diesem Gerät. Unter „Spielstand sichern“ erhalten Sie einen Code, mit dem sich der Zoo auf einem anderen Gerät wiederherstellen lässt, zum Beispiel bei einem neuen Handy. Bitte bewahren Sie den Code gut auf.</p>
+        <p><b>Bildschirmzeit auf dem iPhone:</b> Wird sie genutzt, die Adresse der App bitte als „erlaubte Website“ eintragen, statt Safari ganz zu sperren. Sonst kann der Spielstand verloren gehen.</p>`)}
+      ${sec("Wie Sie unterstützen können", `<ul><li>Fragen Sie ab und zu nach dem Zoo und lassen Sie sich die Tiere zeigen.</li>
+        <li>Lassen Sie sich ein paar Wörter vorlesen oder erklären. Die Wörterliste mit Stufen im Shop zeigt, was schon sitzt.</li>
+        <li>Vor einer Klassenarbeit hilft „Fit für die Klassenarbeit“ im Shop: Dort lassen sich die Buchseiten der Arbeit auswählen.</li>
+        <li>Die App ergänzt den Unterricht und das Lernen mit dem Buch, sie ersetzt beides nicht.</li></ul>`)}
+      ${sec("Fragen und Kontakt", `<p>Bei Fragen wenden Sie sich bitte an die Englischlehrkraft Ihres Kindes.</p>
+        <p class="small">Idee und Entwicklung: Familie S. · programmiert mit Unterstützung von Claude, einer KI von Anthropic.</p>`)}
+      </div>
+      <button class="btn primary big" data-close>Schließen</button>`);
   },
 
   /* Lehrkräfte und Eltern: Abstände der Stufen, Tagesgrenze, Testwerkzeuge – hinter einer kleinen Rechenaufgabe */
@@ -4879,6 +4943,7 @@ const App = {
     app.querySelectorAll("[data-stagerow]").forEach(b => b.onclick = () => { Sound.play("tap"); this.openWordList(this.A.setId, null, +b.dataset.stagerow); });
     const rf = app.querySelector("[data-refresh]"); if (rf) rf.onclick = () => { Sound.play("tap"); this.openRefresh(this.A.setId); };
     const exm = app.querySelector("[data-exam]"); if (exm) exm.onclick = () => { Sound.play("tap"); this.openExam(this.A.setId); };
+    const par = app.querySelector("[data-parents]"); if (par) par.onclick = () => { Sound.play("tap"); this.parentInfo(); };
     const tch = app.querySelector("[data-teacher]"); if (tch) tch.onclick = () => this.teacherLock();
     const tcl = app.querySelector("[data-teacherclose]"); if (tcl) tcl.onclick = () => { this.teacher = false; this.render(true); };
     const sds = app.querySelector("[data-sdsave]");
