@@ -595,13 +595,29 @@ body.in-lesson .bottom-nav { display: none; }
 .scene .x-glow { animation: xGlow 1.4s ease-in-out infinite; }
 @keyframes xGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
 @media (prefers-reduced-motion: reduce) { .scene .flick.f1 { display: none; } .scene .flick.f0, .scene .x-swing, .scene .x-bob, .scene .x-twinkle, .scene .x-glow { animation: none; } }
+/* Vokabel im Beispielsatz */
+u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; text-decoration-color: #e0892e; font-weight: 700; }
+.ex-sent { margin: 10px auto 4px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.55); font-size: 17px; line-height: 1.4; text-align: center; max-width: 30em; }
+.ex-sent.in-sheet { margin: 8px 0 2px; text-align: left; background: rgba(255,255,255,0.6); font-size: 16px; }
+/* Satz zuerst: groß oben, das einzelne Wort klein darunter */
+.intro-sent { font-size: 26px; font-weight: 700; line-height: 1.35; }
+.intro-sent .say { vertical-align: middle; margin-left: 4px; }
+.intro-sent-de { font-size: 17px; color: var(--muted); margin-top: 6px; }
+.intro-small { border-top: 2px dashed var(--line); margin-top: 14px; padding-top: 12px; }
+.intro-word.small { font-size: 24px; gap: 8px; }
+.intro-de.small { font-size: 18px; margin: 4px 0 6px; }
+.task-sent { font-size: 23px; font-weight: 700; line-height: 1.35; }
+.task-sent .word-small { font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 10px; }
+.ex-sent.in-sheet { font-size: 19px; font-weight: 700; margin: 2px 0 8px; }
+.task-sent { display: block; } .task-sent .ts-line { display: block; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.35";
+const APP_VERSION = "1.38";
+const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
    VOKABELN – Access 1, Unit 1 (Seite 18 bis 39) und Unit 2 (Seite 40 bis 59)
@@ -1534,6 +1550,18 @@ const Speech = {
       speechSynthesis.speak(u);
     } catch (e) {}
   },
+  /* mehrere Texte direkt nacheinander vorlesen (erst das Wort, dann der Beispielsatz) */
+  sayAll(list) {
+    if (!this.ok || !Store.data.settings.speech) return;
+    try {
+      speechSynthesis.cancel();
+      list.filter(Boolean).forEach(text => {
+        const u = new SpeechSynthesisUtterance(String(text).replace(/\s*\/\s*/g, ", "));
+        u.lang = "en-GB"; if (this.voice) u.voice = this.voice; u.rate = 0.9;
+        speechSynthesis.speak(u);
+      });
+    } catch (e) {}
+  },
   btn(text, cls) { return this.ok && Store.data.settings.speech ? `<button class="say ${cls || ""}" data-say="${U.esc(text)}" aria-label="Vorlesen">🔊</button>` : ""; },
 
   /* ---------- Stimmenauswahl für die Einstellungen ---------- */
@@ -1718,7 +1746,8 @@ const Lesson = {
     d.hidden = false;
     d.innerHTML = `<div class="dlg-box">${Mio.svg("encourage")}
       <p class="dlg-title">Wirklich aufhören?</p>
-      <p>Deine XP sind gespeichert. Gelernte Wörter bleiben gelernt.</p>
+      <p>${this.st.xp > 0 ? `Die <b>${this.st.xp} XP</b> aus dieser Runde gibt es nur, wenn du sie fertig machst. Hörst du jetzt auf, sind sie weg.` : "XP gibt es nur, wenn du die Runde fertig machst."}</p>
+      <p class="small">Was du schon gelernt hast, bleibt gelernt.</p>
       <button class="btn primary big" data-a="stay">Weiterlernen</button>
       <button class="btn ghost" data-a="quit">Aufhören</button></div>`;
     d.querySelector('[data-a="stay"]').onclick = () => { d.hidden = true; };
@@ -1727,6 +1756,7 @@ const Lesson = {
 
   close(completed) {
     try { if (Speech.ok) speechSynthesis.cancel(); } catch (e) {}
+    if (!completed) this.st.xp = 0;                                     // abgebrochen: keine XP
     this.root.hidden = true; this.root.innerHTML = "";
     document.body.classList.remove("in-lesson");
     const res = { completed, xp: this.st.xp, plan: this.plan, learned: this.st.learnedNow, reviewed: [...this.st.reviewed.keys()],
@@ -1767,15 +1797,34 @@ const Lesson = {
     const w = item.w;
     if (!item.again) Plan.markSeen(w);
     const tricky = U.trickySet(w);
-    const ex = w.ex[0];
-    body.innerHTML = `
-      <div class="badges">${item.again ? `<span class="badge retry">👀 Schau noch einmal genau hin</span>` : `<span class="badge new">✨ Neues Wort</span>`}</div>
+    const exIn = Data.sentencesWith(w)[0], ex = exIn || w.ex[0];
+    const badge = `<div class="badges">${item.again ? `<span class="badge retry">👀 Schau noch einmal genau hin</span>` : `<span class="badge new">✨ Neues Wort</span>`}</div>`;
+    if (exIn) {
+      // Wort im Satz: der Satz steht groß oben und wird gleich vorgelesen, das einzelne Wort steht klein darunter
+      body.innerHTML = badge + `
+      <div class="intro-card">
+        <div class="intro-sent">${Ex.under(w, ex.en)} ${Speech.btn(ex.en)}</div>
+        ${ex.de ? `<div class="intro-sent-de">${U.esc(ex.de)}</div>` : ""}
+        <div class="intro-small">
+          <div class="intro-word small"><span>${U.letters(w.en, tricky, "tricky")}</span> ${Speech.btn(w.say, "small")}</div>
+          <div class="intro-de small">${U.esc(w.de)}</div>
+          ${tricky.size ? `<div class="intro-tip">Achtung bei den <span class="tricky">farbigen</span> Buchstaben!</div>` : ""}
+          ${w.hint ? `<div class="hint">💡 ${U.esc(w.hint)}</div>` : ""}
+        </div>
+      </div>`;
+      Ex.bindSay(body);
+      foot.innerHTML = `<button class="btn primary big" data-next>Weiter</button>`;
+      foot.querySelector("[data-next]").onclick = () => { Sound.play("tap"); this.idx++; this.render(); };
+      Speech.say(ex.en);
+      return;
+    }
+    body.innerHTML = badge + `
       <div class="intro-card">
         <div class="intro-word"><span>${U.letters(w.en, tricky, "tricky")}</span> ${Speech.btn(w.say)}</div>
         <div class="intro-de">${U.esc(w.de)}</div>
         ${tricky.size ? `<div class="intro-tip">Achtung bei den <span class="tricky">farbigen</span> Buchstaben!</div>` : ""}
         ${w.hint ? `<div class="hint">💡 ${U.esc(w.hint)}</div>` : ""}
-        ${ex ? `<div class="intro-ex"><div class="ex-en">${U.esc(ex.en)} ${Speech.btn(ex.en, "small")}</div><div class="ex-de">${U.esc(ex.de || "")}</div></div>` : ""}
+        ${ex ? `<div class="intro-ex"><div class="ex-en">${Ex.under(w, ex.en)} ${Speech.btn(ex.en, "small")}</div><div class="ex-de">${U.esc(ex.de || "")}</div></div>` : ""}
       </div>`;
     Ex.bindSay(body);
     foot.innerHTML = `<button class="btn primary big" data-next>Weiter</button>`;
@@ -1792,7 +1841,7 @@ const Lesson = {
     if (ok) {
       const first = !item.retry;
       const gain = first ? this.xp.correct : this.xp.retry;
-      st.xp += gain; Plan.addXP(gain);
+      st.xp += gain;                                                     // gutgeschrieben wird erst am Ende (Abbrechen = keine XP)
       if (first) st.correctFirst++;
       st.combo++;
     } else {
@@ -1865,7 +1914,7 @@ const Lesson = {
     const foot = this.root.querySelector(".ls-foot");
     foot.innerHTML = "";
     let combo = ok && st.combo > 0 && st.combo % CONFIG.COMBO === 0;
-    if (combo && this.xp.combo) { st.xp += this.xp.combo; Plan.addXP(this.xp.combo); }
+    if (combo && this.xp.combo) st.xp += this.xp.combo;
     this.progress();
     let title, text = "";
     if (ok) {
@@ -1888,6 +1937,9 @@ const Lesson = {
       text += `<div class="again">Kein Problem – das kommt gleich noch einmal.${info.stage && info.stage.counted ? " Und morgen üben wir es noch mal." : ""}</div>`;
       Sound.play("wrong");
     }
+    // Wort im Zusammenhang: nach jeder Aufgabe ohne Satz kommt der Beispielsatz dazu (Wort unterstrichen) und wird vorgelesen
+    const exS = item.kind === "task" && item.w && !info.sentShown ? Ex.exampleFor(item) : null;
+    if (exS) text = Ex.exampleBox(item.w, exS, "in-sheet") + text;
     sheet.className = "ls-sheet " + (ok ? "ok" : "bad");
     sheet.innerHTML = `<div class="sheet-row"><div class="sheet-mio">${Mio.svg(ok ? (combo ? "party" : "cheer") : "encourage")}</div>
       <div class="sheet-txt"><div class="sheet-title">${title}</div><div class="sheet-detail">${text}</div></div></div>
@@ -1897,7 +1949,8 @@ const Lesson = {
     const next = sheet.querySelector("[data-next]");
     next.onclick = () => { Sound.play("tap"); this.idx++; this.render(); };
     next.focus({ preventScroll: true });
-    if (info.sayAfter) Speech.say(info.sayAfter);
+    if (exS) Speech.say(exS.en);
+    else if (info.sayAfter) Speech.say(info.sayAfter);
   },
 
   /* kleine Zeile unter dem Lob: Stufe gestiegen / neues Wort / sitzt! */
@@ -1912,7 +1965,9 @@ const Lesson = {
 
   finish() {
     const st = this.st;
-    if (this.xp.lesson) { st.xp += this.xp.lesson; Plan.addXP(this.xp.lesson); }
+    if (this.xp.lesson) st.xp += this.xp.lesson;
+    // Alle XP der Einheit kommen erst jetzt aufs Konto – wer abbricht, bekommt keine (sonst könnte man Anfänge immer wieder „farmen“)
+    if (st.xp > 0) Plan.addXP(st.xp);
     Plan.lessonFinished();
     if (this.plan.kind === "new") {
       const pack = Plan.packs(this.plan.setId)[this.plan.packIndex];
@@ -1996,6 +2051,18 @@ const Ex = {
     return s;
   },
 
+  /* Beispielsatz mit unterstrichenem Vokabelwort */
+  under(w, en) {
+    const hit = Data.findIn(w, en);
+    if (!hit) return U.esc(en);
+    return U.esc(en).replace(U.wordRegex(U.esc(hit.form)), (m, pre, word) => pre + `<u class="vw">${word}</u>`);
+  },
+  exampleBox(w, s, cls) {
+    return `<div class="ex-sent ${cls || ""}"><span class="ex-en">${this.under(w, s.en)}</span> ${Speech.btn(s.en, "small")}</div>`;
+  },
+  /* Satz mit dem Wort darin, möglichst einer, der in dieser Runde noch nicht dran war */
+  exampleFor(item) { return Data.sentencesWith(item.w).length ? this.sentence(item) : null; },
+
   bindSay(root) { root.querySelectorAll("[data-say]").forEach(b => b.onclick = e => { e.stopPropagation(); Speech.say(b.dataset.say, b.classList.contains("slow")); }); },
 
   mcOptions(item, body, opts, correctIdx, onDone) {
@@ -2016,11 +2083,14 @@ const Ex = {
     const w = item.w;
     const ds = this.distractors(w, "de", 3);
     const all = U.shuffle([w].concat(ds));
-    body.innerHTML = this.head(item, "Was heißt das auf Deutsch?") +
-      `<div class="prompt big-word">${U.esc(w.en)} ${Speech.btn(w.say)}</div><div class="options"></div>`;
+    const ex = this.exampleFor(item);
+    body.innerHTML = this.head(item, ex ? "Was heißt das unterstrichene Wort?" : "Was heißt das auf Deutsch?") +
+      (ex ? `<div class="prompt sentence task-sent"><div class="ts-line">${this.under(w, ex.en)} ${Speech.btn(ex.en, "small")}</div>
+              <div class="word-small">${U.esc(w.en)} ${Speech.btn(w.say, "small")}</div></div>`
+          : `<div class="prompt big-word">${U.esc(w.en)} ${Speech.btn(w.say)}</div>`) + `<div class="options"></div>`;
     this.bindSay(body);
-    this.mcOptions(item, body, all.map(x => U.esc(x.de)), all.indexOf(w), ok => Lesson.answer(item, ok, { correct: w.de }));
-    Speech.say(w.say);
+    this.mcOptions(item, body, all.map(x => U.esc(x.de)), all.indexOf(w), ok => Lesson.answer(item, ok, { correct: w.de, sentShown: !!ex }));
+    Speech.say(ex ? ex.en : w.say);
   },
 
   mc_de_en(item, body) {
@@ -2045,21 +2115,22 @@ const Ex = {
     body.innerHTML = this.head(item, "Welches Wort passt in die Lücke?") +
       `<div class="prompt sentence">${html}</div>${s.de ? `<div class="help-de">${U.esc(s.de)}</div>` : ""}<div class="options"></div>`;
     this.mcOptions(item, body, all.map(x => U.esc(x === w ? right : atStart ? cap(x.sp) : x.sp)), all.indexOf(w), ok => Lesson.answer(item, ok, {
-      correctHtml: `<div class="full-sent">${U.esc(s.en)} ${Speech.btn(s.en, "small")}</div>`,
-      html: `Richtig ist: <b>${U.esc(right)}</b><div class="full-sent">${U.esc(s.en)} ${Speech.btn(s.en, "small")}</div>`,
-      sayAfter: s.en }));
+      correctHtml: `<div class="full-sent">${this.under(w, s.en)} ${Speech.btn(s.en, "small")}</div>`,
+      html: `Richtig ist: <b>${U.esc(right)}</b><div class="full-sent">${this.under(w, s.en)} ${Speech.btn(s.en, "small")}</div>`,
+      sayAfter: s.en, sentShown: true }));
   },
 
   context(item, body) {
     const w = item.w, s = this.sentence(item);
     const hit = Data.findIn(w, s.en) || { form: w.en };
-    const html = U.esc(s.en).replace(U.wordRegex(U.esc(hit.form)), (m, pre, word) => pre + `<span class="hl">${word}</span>`);
+    const html = U.esc(s.en).replace(U.wordRegex(U.esc(hit.form)), (m, pre, word) => pre + `<u class="vw hl">${word}</u>`);
     const ds = this.distractors(w, "de", 3);
     const all = U.shuffle([w].concat(ds));
     body.innerHTML = this.head(item, "Was bedeutet das farbige Wort?") +
       `<div class="prompt sentence">${html} ${Speech.btn(s.en, "small")}</div><div class="options"></div>`;
     this.bindSay(body);
-    this.mcOptions(item, body, all.map(x => U.esc(x.de)), all.indexOf(w), ok => Lesson.answer(item, ok, { correct: w.de }));
+    this.mcOptions(item, body, all.map(x => U.esc(x.de)), all.indexOf(w), ok => Lesson.answer(item, ok, { correct: w.de, sentShown: true }));
+    Speech.say(s.en);
   },
 
   /* Übersetzen (Bedeutung): Tippfehler sind erlaubt */
@@ -2121,9 +2192,9 @@ const Ex = {
       const ok = U.norm(chosen.map(c => c.t).join(" ")) === U.norm(clean);
       line.classList.add(ok ? "right" : "wrong");
       Lesson.answer(item, ok, {
-        correctHtml: `<div class="full-sent">${U.esc(clean + end)} ${Speech.btn(s.en, "small")}</div>`,
-        html: `Richtig ist:<div class="full-sent">${U.esc(clean + end)} ${Speech.btn(s.en, "small")}</div>`,
-        sayAfter: s.en });
+        correctHtml: `<div class="full-sent">${this.under(w, clean + end)} ${Speech.btn(s.en, "small")}</div>`,
+        html: `Richtig ist:<div class="full-sent">${this.under(w, clean + end)} ${Speech.btn(s.en, "small")}</div>`,
+        sayAfter: s.en, sentShown: true });
     };
   },
 
@@ -2158,7 +2229,7 @@ const Ex = {
         const ok = errors === 0;
         const st = Lesson.st;
         st.answered++;
-        if (ok) { st.correctFirst++; st.combo++; st.xp += Lesson.xp.correct; Plan.addXP(Lesson.xp.correct); } else st.combo = 0;
+        if (ok) { st.correctFirst++; st.combo++; st.xp += Lesson.xp.correct; } else st.combo = 0;
         Lesson.feedback({ kind: "match", w: null, retry: false }, true, errors ? { noGain: true, correctHtml: `Alle Paare gefunden! Die vertauschten Wörter üben wir gleich noch einmal.` } : {});
       }
     });
@@ -4125,7 +4196,7 @@ const App = {
   get A() { return Store.data.app; },
 
   init() {
-    Engine.init({ storageKey: "zoo-vokabeln-v1", onXP: n => {
+    Engine.init({ storageKey: APP_CHANNEL === "public" ? "mios-zoo-v1" : "zoo-vokabeln-v1", onXP: n => {
       const A = this.A, t = U.today();
       A.wallet += n; A.xpDays = A.xpDays || {}; A.xpDays[t] = (A.xpDays[t] || 0) + n;
       Object.keys(A.xpDays).forEach(d => { if (+d < t - 60) delete A.xpDays[d]; });
@@ -4593,6 +4664,7 @@ const App = {
     else if (this.view !== "settings" && (this.A.babyWaitNew || []).length) this.babyWaitPopup();
     else if (this.view !== "settings" && this.A.trophyQueue.length) this.trophyPopup();
     else if (this.view !== "settings" && this.A.gateQueue.length) this.gatePopup();
+    else if (this.returnEnc) { const id = this.returnEnc; this.returnEnc = null; if (this.view === "zoo" && this.A.unlocked.includes(id)) this.openEnc(id); }
   },
 
   zooView() {
@@ -4935,7 +5007,7 @@ const App = {
 
   settingsView() {
     const s = Store.data.settings;
-    return `<header class="top"><button class="icon" data-go="zoo" aria-label="Zurück">←</button><div class="brand">Einstellungen <span class="ver">v${APP_VERSION}</span></div></header>
+    return `<header class="top"><button class="icon" data-go="zoo" aria-label="Zurück">←</button><div class="brand">Einstellungen <span class="ver">v${APP_VERSION}${APP_CHANNEL === "test" ? " · Testversion" : ""}</span></div></header>
       <section class="card">
         <div class="toggle-row">Töne <button class="switch ${s.sound ? "on" : ""}" data-toggle="sound" aria-label="Töne"></button></div>
         <div class="toggle-row">Vorlesen <button class="switch ${s.speech ? "on" : ""}" data-toggle="speech" aria-label="Vorlesen"></button></div>
@@ -4974,6 +5046,7 @@ const App = {
     this.dialog(`<p class="dlg-title">👨‍👩‍👧 Für Eltern</p><p class="dlg-en">So funktioniert Mios Zoo</p>
       <div class="pi-box">
       ${sec("Kurz gesagt", `<p>Mios Zoo ist eine kostenlose Lern-App für die Englisch-Vokabeln der 5. Klasse (Lehrwerk Access). Ihr Kind lernt neue Wörter und wiederholt sie in sinnvollen Abständen. Dafür bekommt es Punkte (XP), mit denen es einen kleinen Zoo versorgt und erweitert.</p>
+        <p>Wir haben Mios Zoo als Familie für unsere Tochter entwickelt. Jede und jeder darf die App gern kostenlos nutzen – allerdings ohne Anspruch und ohne Gewähr: Es gibt keine Garantie, dass alles fehlerfrei ist oder die App dauerhaft verfügbar bleibt.</p>
         <p>Die App soll zum regelmäßigen Lernen motivieren. Sie ist eine Lern-App mit Spiel-Elementen, kein Spiel mit ein bisschen Lernen.</p>`, true)}
       ${sec("Wie gelernt wird", `<ul>
         <li><b>Neue Wörter</b> kommen in kleinen Päckchen von 5 bis 9 Wörtern, sortiert nach den Seiten im Buch.</li>
@@ -4990,6 +5063,7 @@ const App = {
         <ul><li><b>Man kann fertig werden.</b> Jedes Tier wird nur einmal am Tag gefüttert, Spielzeug gibt es einmal am Tag. Ist alles erledigt, sagt Mio: „Super gemacht! Schau morgen wieder vorbei.“</li>
         <li><b>Höchstens 3 neue Päckchen am Tag.</b></li>
         <li><b>Wiederholen bringt immer weniger Punkte:</b> erst volle, dann halbe, dann nur noch wenige XP. Endloses Spielen lohnt sich nicht.</li>
+        <li><b>XP gibt es nur für fertige Runden.</b> Wer eine Lerneinheit abbricht, bekommt dafür keine Punkte. So lohnt es sich nicht, immer nur die ersten, leichten Aufgaben zu machen.</li>
         <li><b>Die großen Belohnungen brauchen Geduld.</b> Tierbabys und besondere Tiere gibt es für regelmäßiges Lernen über Wochen und für Wörter, die sicher sitzen. Das lässt sich nicht an einem Tag „durchspielen“.</li>
         <li><b>Keine Strafen:</b> Tiere werden nach einer Pause nur ein bisschen hungrig, nie krank. Nichts geht verloren. In den Ferien passt Mio auf die Tiere auf.</li>
         <li><b>Keine Werbung, keine Käufe, keine Benachrichtigungen,</b> die zum Öffnen der App drängen.</li></ul>
@@ -5011,8 +5085,7 @@ const App = {
         <li>Lassen Sie sich ein paar Wörter vorlesen oder erklären. Die Wörterliste mit Stufen im Shop zeigt, was schon sitzt.</li>
         <li>Vor einer Klassenarbeit hilft „Fit für die Klassenarbeit“ im Shop: Dort lassen sich die Buchseiten der Arbeit auswählen.</li>
         <li>Die App ergänzt den Unterricht und das Lernen mit dem Buch, sie ersetzt beides nicht.</li></ul>`)}
-      ${sec("Fragen und Kontakt", `<p>Bei Fragen wenden Sie sich bitte an die Englischlehrkraft Ihres Kindes.</p>
-        <p class="small">Idee und Entwicklung: Familie S. · programmiert mit Unterstützung von Claude, einer KI von Anthropic.</p>`)}
+      ${sec("Credits", `<p class="small">Idee und Entwicklung: Familie S. · programmiert mit Unterstützung von Claude, einer KI von Anthropic.</p>`)}
       </div>
       <button class="btn primary big" data-close>Schließen</button>`);
   },
@@ -5178,7 +5251,8 @@ const App = {
       if (res.completed) onDone();
       if (packIndex != null && res.completed && res.mistakes === 0) this.markPerfect(setId, packIndex);
       const m = res.completed ? this.afterMsg : null; this.afterMsg = null;
-      this.quiet = !!m; this.render(packIndex != null); this.quiet = false;
+      if (encId) this.returnEnc = encId;                                // danach wieder ins Gehege, nicht zurück an den Anfang der Seite
+      this.quiet = !!m; this.render(packIndex != null || !!encId); this.quiet = false;
       if (m) m();
     } };
     const ok = packIndex != null ? Engine.startPackReview(setId, packIndex, opts) : Engine.startReview(n, opts, true, setId);
