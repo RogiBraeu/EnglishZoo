@@ -635,13 +635,32 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
   animation: ticketPop 2.4s ease-out both; pointer-events: none; }
 @keyframes ticketPop { 0% { opacity: 0; transform: translate(-50%, 20%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 25%, 85% { transform: translate(-50%, 0) scale(1); opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20%); } }
 @media (prefers-reduced-motion: reduce) { .scene .booth-coin, .scene .coin-fly { animation: none; } .scene .ticket-float { animation-duration: .01s; } }
+/* Besucher am Eingang: laufen (Pfad über left/top), kleine Schritte über transform */
+.scene .walker { position: absolute; opacity: 0; }
+@keyframes visStep { 0% { transform: translateY(0); } 100% { transform: translateY(-6%); } }
+.scene .pay-coin { opacity: 0; z-index: 70; }
+@keyframes payCoin { 0%, 59% { opacity: 0; transform: translateY(0); } 61% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; transform: translateY(-120%); } 72%, 100% { opacity: 0; transform: translateY(-140%); } }
+.scene .booth-coin { width: 42%; height: auto; image-rendering: pixelated; animation: boothBounce 0.9s ease-in-out infinite; }
+.scene .coin-rain { z-index: 86; animation: coinRain 1.4s ease-in both; }
+@keyframes coinRain { 0% { transform: translateY(0) rotate(0deg); opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(1100%) rotate(200deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scene .walker { animation: none !important; opacity: 0; } .scene .pay-coin, .scene .coin-rain { display: none; } }
+/* Besucher am Gehege: laufen vorne am Zaun entlang, winken, Herzchen steigen auf */
+.scene .enc-visitor { position: absolute; left: -20%; opacity: 0; line-height: 0; pointer-events: none; }
+.scene .enc-visitor canvas { position: absolute; image-rendering: pixelated; height: auto; }
+.scene .enc-visitor .ev-f0 { position: relative; display: block; animation: evWaveA 1s steps(1) infinite; }
+.scene .enc-visitor .ev-f1 { animation: evWaveB 1s steps(1) infinite; }
+@keyframes evWaveA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes evWaveB { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+.scene .enc-visitor .ev-heart { animation: evHeart 3.2s ease-out infinite; opacity: 0; }
+@keyframes evHeart { 0%, 55% { opacity: 0; transform: translateY(0) scale(.6); } 65% { opacity: 1; transform: translateY(-40%) scale(1); } 100% { opacity: 0; transform: translateY(-180%) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .scene .enc-visitor { animation: none !important; opacity: 0; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.52";
+const APP_VERSION = "1.54";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -3710,8 +3729,8 @@ const FABLES = {
   giraffe: { name: "Qilin", pl: "Qilins", en: "qilin", story: "Als vor 600 Jahren die erste Giraffe nach China kam, hielten die Menschen sie für ein Qilin – ein Glückstier aus den Sagen." },
   tiger: { name: "Sternentiger", pl: "Sternentiger", en: "star tiger", story: "Seine Streifen leuchten wie Sterne in der Nacht." },
   penguin: { name: "Yeti", pl: "Yetis", en: "yeti", story: "Der Yeti ist der sagenhafte Schneemensch aus dem Himalaya. Gesehen hat ihn noch niemand – außer dir!" },
-  elephant: { name: "Drache", pl: "Drachen", en: "dragon", story: "Statt Wasser zu spritzen, speit er Feuer! In Wales ist ein roter Drache sogar auf der Flagge." },
-  seal: { name: "Seedrache", pl: "Seedrachen", en: "sea dragon", story: "Seedrachen schwimmen in Sagen durch die tiefsten Meere." }
+  elephant: { name: "Drache", geh: "Drachen", pl: "Drachen", en: "dragon", story: "Statt Wasser zu spritzen, speit er Feuer! In Wales ist ein roter Drache sogar auf der Flagge." },
+  seal: { name: "Seedrache", geh: "Seedrachen", pl: "Seedrachen", en: "sea dragon", story: "Seedrachen schwimmen in Sagen durch die tiefsten Meere." }
 };
 const FABLE_PAL = {"q": "#f7c948", "f": "#ff6a2b", "h": "#ffe08a", "v": "#d9412b", "i": "#bfefff", "I": "#3d8fd6", "U": "#eaf8ff", "j": "#3fb39a", "J": "#2a8f7a", "u": "#2c3e8f", "x": "#7fe7ff", "z": "#b9a7e8", "Z": "#ddd2f7", "d": "#2f8f83", "O": "#8fd9c6", "P": "#1d5e57", "m": "#e05aa8", "a": "#c49a4a", "1": "#e8475f", "2": "#f28a2e", "3": "#f4cf4f", "4": "#5cc46a", "5": "#4D96FF", "6": "#9b6bd6"};
 const FABLE_PAD = {"elephant": 5, "elephant_baby": 2, "elephant_sleep": 5, "giraffe": 2, "giraffe_baby": 2, "giraffe_sleep": 2, "lion": 5, "lion_roar": 5, "owl": 3, "owl_baby": 2, "owl_sleep": 3, "seal": 2, "zebra": 4, "zebra_baby": 2, "zebra_sleep": 4};
@@ -3773,8 +3792,19 @@ Object.assign(SPR, {
   visitor_w: [".HHH.", "HHHHH", ".kSk.", ".SSS.", "CCCCC", "SBBBS", ".BBB.", ".DDD.", ".D.D.", ".k.k."],
   visitor_kid_w: [".HH.", "HHHH", "kSSk", "CCCC", "SBBS", ".DD.", ".kk."]
 });
+/* Besucher am Gehege: zwei Bilder zum Winken */
+Object.assign(SPR, {
+  visitor6: [".HHH..", "HSSSH.", ".kSk..", ".SSS..", "BBBBB.", "SBBBS.", ".BBB..", ".DDD..", ".D.D..", ".k.k.."],
+  visitor6_wave: [".HHH..", "HSSSHS", ".kSk.B", ".SSS.B", "BBBBBB", "SBBBB.", ".BBB..", ".DDD..", ".D.D..", ".k.k.."],
+  visitor6_w: [".HHH..", "HHHHH.", ".kSk..", ".SSS..", "CCCCC.", "SBBBS.", ".BBB..", ".DDD..", ".D.D..", ".k.k.."],
+  visitor6_w_wave: [".HHH..", "HHHHHS", ".kSk.B", ".SSS.B", "CCCCCB", "SBBBB.", ".BBB..", ".DDD..", ".D.D..", ".k.k.."],
+  kid5: [".HH..", "HSSH.", "kSSk.", "BBBB.", "SBBS.", ".DD..", ".kk.."],
+  kid5_wave: [".HH..", "HSSHS", "kSSkB", "BBBBB", "SBBB.", ".DD..", ".kk.."],
+  kid5_w: [".HH..", "HHHH.", "kSSk.", "CCCC.", "SBBS.", ".DD..", ".kk.."],
+  kid5_w_wave: [".HH..", "HHHHS", "kSSkB", "CCCCB", "SBBB.", ".DD..", ".kk.."]
+});
 /* Kassenhäuschen am Eingang und Münze für den Eintritt */
-Object.assign(SPR, { booth: ["kkkkkkkkkkkkkkkk", "krwrwrwrwrwrwrwk", "kkkkkkkkkkkkkkkk", ".kNNNNNNNNNNNNk.", ".kNkkkkkkkkkkNk.", ".kNkeeeeeeeekNk.", ".kNkeeeeeeeekNk.", ".kNkkkkkkkkkkNk.", ".kyyyyyyyyyyyyk.", ".kNNNNNNNNNNNNk.", ".kNNNnNNNNnNNNk.", ".kNNNnNNNNnNNNk.", ".kNNNNNNNNNNNNk.", ".kkkkkkkkkkkkkk."], xcoin: [".kkk.", "kyYyk", "kyYyk", "kyyyk", ".kkk."] });
+Object.assign(SPR, { bigcoin: ["..kkkkk..", ".kyyyyyk.", "kyywYwyyk", "kywyyyYyk", "kywyyyYyk", "kywyyyYyk", "kyyYYYyyk", ".kyyyyyk.", "..kkkkk.."], minicoin: [".k.", "kyk", ".k."], booth: ["kkkkkkkkkkkkkkkk", "krwrwrwrwrwrwrwk", "kkkkkkkkkkkkkkkk", ".kNNNNNNNNNNNNk.", ".kNkkkkkkkkkkNk.", ".kNkeeeeeeeekNk.", ".kNkeeeeeeeekNk.", ".kNkkkkkkkkkkNk.", ".kyyyyyyyyyyyyk.", ".kNNNNNNNNNNNNk.", ".kNNNnNNNNnNNNk.", ".kNNNnNNNNnNNNk.", ".kNNNNNNNNNNNNk.", ".kkkkkkkkkkkkkk."], xcoin: [".kkk.", "kyYyk", "kyYyk", "kyyyk", ".kkk."] });
 const BOOTH_POS = [84, 22];
 /* Eintritt: jedes sitzende Wort lockt Besucher an und bringt 1 XP am Tag.
    Sind heute alle Tiere gefüttert und alle Gehege sauber (Happy Zoo), strömen die Besucher herein und die Kasse
@@ -4898,8 +4928,10 @@ const App = {
     const hu = this.hunger(a.id), di = this.dirt(a.id), ev = this.A.event && this.A.event.animal === a.id;
     const icons = this.sad(a.id) ? "😢" : (this.heart1(a.id) ? "❤️" : "🤍") + (this.heart2(a.id) ? "💖" : "🤍");
     return `<button class="enc ${ev ? "alert" : ""}" data-enc="${a.id}"><div class="scene" data-scene="${a.id}"></div>
-      <div class="enc-name"><span>${a.name}</span><span class="enc-ico">${icons}</span></div></button>`;
+      <div class="enc-name"><span>${this.cardName(a)}</span><span class="enc-ico">${icons}</span></div></button>`;
   },
+  /* Name unter dem Gehege: Englisch, und zwar so, wie die Tiere gerade aussehen (Penguin, Dragon, Phoenix …) */
+  cardName(a) { const n = this.formEn(a.id, this.formOf(a.id)); return U.esc(n[0].toUpperCase() + n.slice(1)); },
   lockedCard(a) {
     if (a && a.need) {
       const n = Math.min(Plan.solidCount(), a.needN);
@@ -5547,7 +5579,7 @@ const App = {
     const E = ev ? EVENTS[ev.type] : null;
     const d = this.dialog(`
       <div class="enc-big"><div class="scene big" data-bigscene></div></div>
-      <p class="dlg-title">${a.en[0].toUpperCase() + a.en.slice(1)} enclosure</p><p class="dlg-en">${a.geh}-Gehege</p>
+      <p class="dlg-title">${this.cardName(a)} enclosure</p><p class="dlg-en">${this.formOf(a.id) === "base" ? a.geh + "-Gehege" : U.esc((this.formOf(a.id) === "fable" && FABLES[a.id].geh) || this.formName(a.id, this.formOf(a.id))) + "-Gehege"}</p>
       ${sad ? `<div class="row sad-row"><div>${this.bi(`<b>😢 ${a.der} ist traurig.</b> ${why}`, `${this.enName(a)} is sad. ${whyEn}`)}</div>
         ${this.bbtn("data-comfort", `💛 Trösten · ${ZOO.COMFORT_TASKS} Aufgaben`, `Comfort · ${ZOO.COMFORT_TASKS} tasks`)}</div>` : ""}
       ${ev ? `<div class="row ev-row"><div>${this.bi(`<b>⚠️ ${U.esc(E.title)}</b>`, E.enTitle)}</div>
@@ -5872,7 +5904,7 @@ const App = {
       const hit = document.createElement("span"); hit.className = "booth-hit"; hit.setAttribute("role", "button"); hit.setAttribute("aria-label", "Kasse: Eintritt einsammeln");
       hit.style.left = (100 * (BOOTH_POS[0] - 2) / 128) + "%"; hit.style.top = (100 * (BOOTH_POS[1] - 8) / 64) + "%";
       hit.style.width = (100 * 20 / 128) + "%"; hit.style.height = (100 * 24 / 64) + "%";
-      hit.innerHTML = `<span class="booth-coin">🪙</span>`;
+      hit.innerHTML = ""; const bc = Pix.icon("bigcoin"); bc.className = "booth-coin"; hit.appendChild(bc);
       hit.onclick = e => { e.stopPropagation(); e.preventDefault(); this.collectTicket(el); };
       el.appendChild(hit);
     }
@@ -5979,10 +6011,11 @@ const App = {
     Speech.say(`${ts.n} visitors today!`);
     if (!sc) { this.render(true); return; }
     sc.querySelectorAll(".booth-hit").forEach(b => b.remove());
-    const bx = BOOTH_POS[0] + 8, by = BOOTH_POS[1] + 4, nCoins = Math.min(14, Math.max(4, Math.ceil(ts.n / 8)));
+    // Geldregen: kleine Pixel-Münzen fallen über den ganzen Platz
+    const rr = Pix.rng("rain" + ts.n), nCoins = 28;
     for (let i = 0; i < nCoins; i++) {
-      const c = Pix.el("xcoin", "coin-fly", bx - 2 + (i % 5) - 2, by, 128, 64);
-      c.style.setProperty("--dx", ((i % 7) - 3) * 6 + "px"); c.style.animationDelay = (i * 0.07).toFixed(2) + "s";
+      const c = Pix.el(i % 4 ? "minicoin" : "xcoin", "coin-rain", 4 + rr() * 120, -6, 128, 64);
+      c.style.animationDelay = (rr() * 0.9).toFixed(2) + "s"; c.style.animationDuration = (1.1 + rr() * 0.6).toFixed(2) + "s";
       sc.appendChild(c);
     }
     const txt = document.createElement("div"); txt.className = "ticket-float";
@@ -6006,17 +6039,71 @@ const App = {
     const el = Pix.elVar(name, map, false, "visitor v" + (i % 3), x, y, W, H);   // Anker: Füße (unten Mitte)
     return el;
   },
+  /* Eingang: 1–4 Besucher gleichzeitig. Jeder kommt von unten ins Bild, läuft ein wenig über den Platz,
+     bezahlt an der Kasse (kleine Münze) und verschwindet oben durchs Tor. Reine CSS-Animation, kein Timer. */
   paintVisitorsGate(el) {
-    const n = this.visitorCount();
-    GATE_VIS_SPOTS.slice(0, n).forEach((p, i) => el.appendChild(this.visitorEl(i, p[0], p[1], 128, 64)));
+    if (!this.zooOpen()) return;
+    const n = Math.min(4, Math.ceil(this.solidFx() / 10));
+    for (let i = 0; i < n; i++) this.gateWalker(el, i, n);
   },
+  gateWalker(el, i, n) {
+    const r = Pix.rng("walk" + i), T = 15 + i * 1.7, key = "vw" + i;
+    const pts = [   // [Prozent der Zeit, x, y (Füße)]
+      [0, 18 + r() * 90, 72], [16, 20 + r() * 86, 52 + r() * 8], [32, 28 + r() * 70, 44 + r() * 12], [46, 40 + r() * 50, 48 + r() * 8],
+      [58, 93, 41], [72, 93, 41], [86, 64, 31], [92, 64, 26], [100, 64, 26]];
+    const name0 = r() < 0.35 ? "kid" : "adult";
+    const v = this.visitorEl(100 + i, 0, 0, 128, 64);
+    const w = v.width, h = v.height;
+    let css = "";
+    pts.forEach(([p, x, y]) => {
+      const op = p >= 92 ? 0 : 1;   // Besucher schauen nach vorn – kein Umdrehen (das würde beim Übergang flach wirken)
+      css += `${p}%{left:${(100 * (x - w / 2) / 128).toFixed(2)}%;top:${(100 * (y - h) / 64).toFixed(2)}%;z-index:${10 + Math.round(y)};opacity:${op}}`;
+    });
+    if (!this.walkCss) this.walkCss = {};
+    const kf = key + "_" + w + "x" + h;
+    if (!this.walkCss[kf]) { const st = document.createElement("style"); st.textContent = `@keyframes ${kf}{${css}}`; document.head.appendChild(st); this.walkCss[kf] = 1; }
+    v.classList.add("walker");
+    v.style.animation = `${kf} ${T.toFixed(1)}s linear infinite, visStep .45s steps(2) infinite`;
+    v.style.animationDelay = `${(-T * i / n).toFixed(2)}s, 0s`;
+    el.appendChild(v);
+    // beim Bezahlen hüpft eine kleine Münze über der Kasse
+    const c = Pix.el("minicoin", "pay-coin", BOOTH_POS[0] + 6, BOOTH_POS[1] - 4, 128, 64);
+    c.style.animation = `payCoin ${T.toFixed(1)}s linear infinite`; c.style.animationDelay = `${(-T * i / n).toFixed(2)}s`;
+    el.appendChild(c);
+  },
+  /* Besucher am Gehege: kommen vorne am Zaun entlang, bleiben stehen, winken und schicken Herzchen,
+     gehen ein Stück weiter, winken wieder und verschwinden auf der anderen Seite – dann kommt der Nächste.
+     Nur VOR dem Gehege (Füße ganz unten, außerhalb des Zauns). Reine CSS-Animation, kein Timer. */
   paintVisitorsEnc(el, a) {
     if (!this.zooOpen()) return;
     const k = this.A.unlocked.indexOf(a.id), n = this.solidFx();
     if (k < 0) return;
-    // nur VOR dem Gehege: Füße ganz unten (außerhalb des Zauns), nicht an den Seiten und nicht vor dem Tor
-    const spots = [[16, 44], [47, 44]];
-    [10 + 12 * k, 60 + 12 * k].forEach((need, j) => { if (n >= need) el.appendChild(this.visitorEl(20 + k * 2 + j, spots[j][0], spots[j][1], 64, 44)); });
+    [10 + 12 * k, 60 + 12 * k].forEach((need, j) => { if (n >= need) this.encWalker(el, k, j); });
+  },
+  encWalker(el, k, j) {
+    const r = Pix.rng("ev" + k + "_" + j), winter = ["winter", "late"].includes(this.look()) || this.season().id === "xmas";
+    const kid = r() < 0.35, base = (kid ? "kid5" : "visitor6") + (winter ? "_w" : "");
+    const map = { H: VIS_HAIR[Math.floor(r() * VIS_HAIR.length)], S: VIS_SKIN[Math.floor(r() * VIS_SKIN.length)], B: VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)] };
+    if (winter) { map.H = VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)]; map.C = VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)]; }
+    const sz = Pix.size(base), T = 13 + (k % 3) * 1.4 + j * 2.2, delay = -(k * 2.3 + j * T / 2);
+    const left = j === 0, A = left ? 6 + r() * 16 : 40 + r() * 16, B = left ? 40 + r() * 16 : 6 + r() * 16, x0 = left ? -8 : 70, x1 = left ? 70 : -8;
+    const X = x => (100 * (x - sz.w / 2) / 64).toFixed(2) + "%", top = (100 * (44 - sz.h) / 44).toFixed(2) + "%";
+    const kf = `encw_${k}_${j}_${base}`;
+    if (!this.walkCss) this.walkCss = {};
+    if (!this.walkCss[kf]) {
+      const st = document.createElement("style");
+      st.textContent = `@keyframes ${kf}{0%{left:${X(x0)};opacity:0}3%{left:${X(x0)};opacity:1}14%{left:${X(A)}}44%{left:${X(A)}}54%{left:${X(B)}}82%{left:${X(B)}}95%{left:${X(x1)};opacity:1}96%,100%{left:${X(x1)};opacity:0}}`;
+      document.head.appendChild(st); this.walkCss[kf] = 1;
+    }
+    const w = document.createElement("div"); w.className = "enc-visitor";
+    w.style.top = top; w.style.width = (100 * sz.w / 64) + "%"; w.style.zIndex = 60;
+    w.style.animation = `${kf} ${T.toFixed(1)}s linear infinite`; w.style.animationDelay = delay.toFixed(2) + "s";
+    const c0 = Pix.elVar(base, map, false, "ev-f0", sz.w / 2, sz.h, sz.w, sz.h), c1 = Pix.elVar(base + "_wave", map, false, "ev-f1", sz.w / 2, sz.h, sz.w, sz.h);
+    [c0, c1].forEach(c => { c.style.left = "0"; c.style.top = "0"; c.style.width = "100%"; c.style.zIndex = ""; w.appendChild(c); });
+    const h = Pix.el("heart", "ev-heart", 0, 0, 1, 1); h.style.left = "10%"; h.style.top = "-80%"; h.style.width = "90%"; h.style.zIndex = "";
+    h.style.animationDelay = (r() * -3).toFixed(2) + "s";
+    w.appendChild(h);
+    el.appendChild(w);
   },
   /* ---------- Sonderformen ---------- */
   skinOwned(id) { const A = Store.data && this.A; return !!(A && A.skins && A.skins[id]); },
