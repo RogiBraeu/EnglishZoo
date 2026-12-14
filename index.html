@@ -618,13 +618,30 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 .scene.fable-glitter .px-frame:not(.step)[class*="f-elephant"], .scene.fable-glitter canvas.animal { animation: fableGlit 2.6s ease-in-out infinite; }
 @keyframes fableGlit { 0%, 100% { filter: brightness(1) saturate(1.05) hue-rotate(0deg); } 50% { filter: brightness(1.15) saturate(1.5) hue-rotate(25deg); } }
 @media (prefers-reduced-motion: reduce) { .scene.fable-glitter .px-frame, .scene.fable-glitter canvas.animal { animation: none !important; } }
+/* Besucher: stehen am Eingang und am Zaun, wippen leicht */
+.scene .visitor { animation: visBob 1.6s ease-in-out infinite; }
+.scene .visitor.v1 { animation-delay: -0.5s; } .scene .visitor.v2 { animation-delay: -1.1s; }
+@keyframes visBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4%); } }
+.zoo-status .ticket-btn { padding: 4px 12px; font-size: 14px; min-height: 0; margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .scene .visitor { animation: none; } }
+/* Kassenhäuschen: antippbar, Münze hüpft; Münzen fliegen beim Kassieren */
+.scene .booth-hit { position: absolute; z-index: 80; cursor: pointer; display: flex; justify-content: center; align-items: flex-start; }
+.scene .booth-coin { font-size: clamp(14px, 4.5vw, 26px); animation: boothBounce 0.9s ease-in-out infinite; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+@keyframes boothBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-25%) scale(1.15); } }
+.scene .coin-fly { z-index: 85; animation: coinFly 1.1s ease-out both; }
+@keyframes coinFly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), -260%) scale(1.4); opacity: 0; } }
+.scene .ticket-float { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 90; background: rgba(255,248,225,.96); border: 3px solid #c99a2e;
+  border-radius: 12px; padding: 6px 12px; font-size: clamp(13px, 3.6vw, 18px); line-height: 1.3; text-align: center; white-space: nowrap; color: #3b2a20;
+  animation: ticketPop 2.4s ease-out both; pointer-events: none; }
+@keyframes ticketPop { 0% { opacity: 0; transform: translate(-50%, 20%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.05); } 25%, 85% { transform: translate(-50%, 0) scale(1); opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20%); } }
+@media (prefers-reduced-motion: reduce) { .scene .booth-coin, .scene .coin-fly { animation: none; } .scene .ticket-float { animation-duration: .01s; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.49";
+const APP_VERSION = "1.52";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -3748,6 +3765,25 @@ const SKIN_PAT = {
   quagga: (ch, x, y, r, w, sk) => ch === "k" && "wD".includes(r[x - 1] || ".") && "wD".includes(r[x + 1] || ".") && x > w * 0.55 ? sk.map.w : null
 };
 
+/* Besucher (Eintritt für sitzende Wörter) – Farben über elVar: H Haare, S Haut, B Kleidung */
+Object.assign(SPR, {
+  visitor: [".HHH.", "HSSSH", ".kSk.", ".SSS.", "BBBBB", "SBBBS", ".BBB.", ".DDD.", ".D.D.", ".k.k."],
+  visitor_kid: [".HH.", "HSSH", "kSSk", "BBBB", "SBBS", ".DD.", ".kk."],
+  visitor_ice: [".HHH..", "HSSSH.", ".kSk.y", ".SSS.p", "BBBBBk", "SBBBS.", ".BBB..", ".DDD..", ".D.D..", ".k.k.."],
+  visitor_w: [".HHH.", "HHHHH", ".kSk.", ".SSS.", "CCCCC", "SBBBS", ".BBB.", ".DDD.", ".D.D.", ".k.k."],
+  visitor_kid_w: [".HH.", "HHHH", "kSSk", "CCCC", "SBBS", ".DD.", ".kk."]
+});
+/* Kassenhäuschen am Eingang und Münze für den Eintritt */
+Object.assign(SPR, { booth: ["kkkkkkkkkkkkkkkk", "krwrwrwrwrwrwrwk", "kkkkkkkkkkkkkkkk", ".kNNNNNNNNNNNNk.", ".kNkkkkkkkkkkNk.", ".kNkeeeeeeeekNk.", ".kNkeeeeeeeekNk.", ".kNkkkkkkkkkkNk.", ".kyyyyyyyyyyyyk.", ".kNNNNNNNNNNNNk.", ".kNNNnNNNNnNNNk.", ".kNNNnNNNNnNNNk.", ".kNNNNNNNNNNNNk.", ".kkkkkkkkkkkkkk."], xcoin: [".kkk.", "kyYyk", "kyYyk", "kyyyk", ".kkk."] });
+const BOOTH_POS = [84, 22];
+/* Eintritt: jedes sitzende Wort lockt Besucher an und bringt 1 XP am Tag.
+   Sind heute alle Tiere gefüttert und alle Gehege sauber (Happy Zoo), strömen die Besucher herein und die Kasse
+   am Eingang lässt sich einmal am Tag antippen. */
+const TICKET_XP_PER_WORD = 1;
+const VIS_HAIR = ["#3b2a20", "#8a5a32", "#f4cf4f", "#c0392b", "#2a2130", "#d9822b"];
+const VIS_SKIN = ["#f6d2b0", "#e0b48a", "#c08a5e", "#8d5a3b"];
+const VIS_CLOTH = ["#3a8fd0", "#e8475f", "#5cc46a", "#9b6bd6", "#f2a33a", "#20b2aa", "#ff9db0"];
+const GATE_VIS_SPOTS = [[62, 44], [38, 48], [72, 52], [48, 54], [82, 56], [58, 60], [92, 46], [32, 60], [68, 63], [106, 62], [10, 60], [120, 50]];   /* Füße auf dem Vorplatz */
 /* Drachenfeuer (statt Wasserspritzer beim Trompeten) */
 Object.assign(SPR, { dflame: ["....o.y...", "..o..r..y.", ".r.y...o..", "o.......r.", ".y.......o", "r........y", "..........", "o........."] });
 /* Eulenküken im Flug (fliegt der Mutter hinterher) */
@@ -4708,7 +4744,7 @@ const App = {
     const A = this.A, t = U.today();
     if (A.lastVisit != null && t - A.lastVisit >= ZOO.HOLIDAY_DAYS) {
       A.unlocked.forEach(id => { A.animals[id].fed = t - 1; A.animals[id].clean = t - 1; });
-      A.event = null; A.lastEventRoll = t;
+      A.event = null; A.lastEventRoll = t; A.holidayDay = t;
       this.holidayMsg = true;
     }
     A.lastVisit = t; Store.save();
@@ -4854,6 +4890,7 @@ const App = {
     return `<div class="zoo-status">
       <div class="zs-row"><span class="zs-name">❤️ Happy Zoo</span><b>${n1}/${ids.length}</b><span class="zs-streak" title="Serie">🔥 ${this.zooStreak(1)}</span></div>
       <div class="zs-row"><span class="zs-name">💖 Power-Zoo</span><b>${n2}/${ids.length}</b><span class="zs-streak" title="Power-Serie">⚡ ${this.zooStreak(2)}</span></div>
+      ${this.ticketRow()}
       <div class="zs-row"><span class="zs-name">🦊 Mio-Joker</span><b>${this.A.jokers}</b><span class="zs-next">nächster in ${this.nextJoker()} XP</span></div>
       <div class="zs-help">❤️ = gefüttert und sauber · 💖 = dazu Spielzeug erspielt · 🦊 = Mio putzt ein Gehege</div></div>`;
   },
@@ -4895,6 +4932,7 @@ const App = {
       else el.appendChild(Pix.el(toy.sprite, "toy", toy.rest[0], toy.rest[1], 64, 44));
     }
     this.paintDeco(el, a);
+    if (!opts.play) this.paintVisitorsEnc(el, a);
     if (this.sad(a.id) && !opts.play) {
       // traurig: sitzt da und weint
       const spots = [mainPos].concat(friend ? [F.pos] : []);
@@ -5231,6 +5269,13 @@ const App = {
         <button class="btn" data-season>🍂 Jahreszeit testen: ${this.A.seasonTest ? this.season().title : "echt (" + this.season().title + ")"}</button>
         <button class="btn" data-addbaby>🍼 Nächstes Tierbaby schenken</button>
         <button class="btn" data-gatetest>🏛️ Eingang testen: +3 Teile (${this.gateCount()}/${this.gateTotal()})</button>
+        <p class="small"><b>Besucher und Fabelwesen testen</b> – sitzende Wörter vortäuschen (echt: ${Plan.solidCount()}). Gilt nur für Besucher, Eintritt und die Fabelwesen-Stufen, nicht für Löwe oder Babys.</p>
+        <div class="t-row"><input type="number" min="0" max="400" inputmode="numeric" class="t-max" data-tsolid value="${this.A.test && this.A.test.solid != null ? this.A.test.solid : 87}">
+          <button class="btn primary" data-tvis>🎟️ Besucher kommen lassen</button></div>
+        <p class="small">Füttert und putzt dazu alle Gehege, beendet Ereignisse und öffnet die Kasse für heute neu.</p>
+        <button class="btn" data-tfables>🦄 Alle Fabelwesen zum Anschauen freischalten</button>
+        <button class="btn" data-tend>↩︎ Test beenden (echte Zahl, Test-Fabelwesen wieder weg)</button>
+        ${this.A.test && this.A.test.solid != null ? `<p class="small">⚠️ Test läuft: ${this.A.test.solid} sitzende Wörter vorgetäuscht.</p>` : ""}
       </section>` : ""}`;
   },
 
@@ -5257,6 +5302,7 @@ const App = {
         <ul><li><b>Man kann fertig werden.</b> Jedes Tier wird nur einmal am Tag gefüttert, Spielzeug gibt es einmal am Tag. Ist alles erledigt, sagt Mio: „Super gemacht! Schau morgen wieder vorbei.“</li>
         <li><b>Höchstens 3 neue Päckchen am Tag.</b></li>
         <li><b>Wiederholen bringt immer weniger Punkte:</b> Jedes fertige Päckchen bringt alle 3 Tage einmal volle XP. Wer es dazwischen noch einmal übt, bekommt erst halbe, dann nur noch wenige XP. Endloses Spielen lohnt sich nicht, aber wer schon bis zur aktuellen Buchseite gelernt hat, kann weiter gut Punkte sammeln.</li>
+        <li><b>Eintritt:</b> Jedes Wort, das sitzt, lockt einen Besucher an und bringt 1 XP am Tag. Die Besucher kommen aber nur, wenn an dem Tag alle Tiere gefüttert und alle Gehege sauber sind. Dann kann das Kind einmal am Tag die Kasse am Eingang antippen. So lohnen sich Behalten und regelmäßiges Kümmern.</li>
         <li><b>XP gibt es nur für fertige Runden.</b> Wer eine Lerneinheit abbricht, bekommt dafür keine Punkte. So lohnt es sich nicht, immer nur die ersten, leichten Aufgaben zu machen.</li>
         <li><b>Die großen Belohnungen brauchen Geduld.</b> Tierbabys und besondere Tiere gibt es für regelmäßiges Lernen über Wochen und für Wörter, die sicher sitzen. Das lässt sich nicht an einem Tag „durchspielen“.</li>
         <li><b>Keine Strafen:</b> Tiere werden nach einer Pause nur ein bisschen hungrig, nie krank. Nichts geht verloren. In den Ferien passt Mio auf die Tiere auf.</li>
@@ -5357,6 +5403,7 @@ const App = {
     if (pl) pl.ontoggle = () => { this.pkOpen = pl.open; };
     app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(b.dataset.buy, b));
     app.querySelectorAll("[data-buyfriend]").forEach(b => b.onclick = () => this.buyFriend(b.dataset.buyfriend));
+    app.querySelectorAll(".zoo-status [data-ticket]").forEach(b => b.onclick = e => { e.stopPropagation(); this.collectTicket(); });
     app.querySelectorAll("[data-buyskin]").forEach(b => b.onclick = () => this.buySkin(b.dataset.buyskin));
     app.querySelectorAll("[data-skintoggle]").forEach(b => b.onclick = () => { this.toggleSkin(b.dataset.skintoggle); Sound.play("tap"); this.render(true); });
     app.querySelectorAll("[data-formcycle]").forEach(b => b.onclick = () => { this.toggleSkin(b.dataset.formcycle); Sound.play("tap"); this.render(true); });
@@ -5392,6 +5439,26 @@ const App = {
     if (sdr) sdr.onclick = () => { delete Store.data.settings.stageDays; delete Store.data.settings.dailyMax; delete Store.data.settings.spellMeaning; Store.save(); this.render(true); };
     app.querySelectorAll("[data-skipdays]").forEach(b => b.onclick = () => { this.skipDays(+b.dataset.skipdays); b.textContent = "✓ " + b.dataset.skipdays + " Tage vorgespult"; });
     const sl = app.querySelector("[data-stagelist]"); if (sl) sl.onclick = () => this.stageListDialog();
+    const tv = app.querySelector("[data-tvis]");
+    if (tv) tv.onclick = () => {
+      const A = this.A, t = U.today(), n = Math.max(0, Math.min(400, +app.querySelector("[data-tsolid]").value || 0));
+      A.test = Object.assign(A.test || {}, { solid: n });
+      A.unlocked.forEach(id => { const x = A.animals[id]; x.fed = t; x.clean = t; x.comforted = t; x.part = null; });
+      A.event = null; A.ticketDay = null; Store.save(); this.checkZoo();
+      tv.textContent = `✓ ${n} sitzende Wörter · Kasse offen – schau in den Zoo`;
+    };
+    const tfb = app.querySelector("[data-tfables]");
+    if (tfb) tfb.onclick = () => {
+      const A = this.A; A.fables = A.fables || {}; A.test = A.test || {}; A.test.fables = A.test.fables || [];
+      A.unlocked.forEach(id => { if (!this.fableOwned(id)) { A.fables[id] = U.today(); A.test.fables.push(id); } this.setForm(id, "fable"); });
+      Store.save(); tfb.textContent = "✓ Alle Fabelwesen da – im Gehege kannst du zurückwechseln";
+    };
+    const te = app.querySelector("[data-tend]");
+    if (te) te.onclick = () => {
+      const A = this.A, T = A.test || {};
+      (T.fables || []).forEach(id => { delete A.fables[id]; if (A.look) delete A.look[id]; });
+      delete A.test; Store.save(); this.render(true);
+    };
     const sk = app.querySelector("[data-skipday]");
     if (sk) sk.onclick = () => { this.skipDay(); sk.textContent = "✓ Ein Tag vorgespult"; };
     const me = app.querySelector("[data-mkevent]");
@@ -5797,6 +5864,18 @@ const App = {
       if (v.frames) return this.paintFlicker(el, v, pos, 128, 64, "deco deco-" + item.id);
       el.appendChild(Pix.elVar(v.name, v.map, v.outline, "deco deco-" + item.id, pos[0], pos[1], 128, 64));
     });
+    el.appendChild(Pix.el("booth", "booth", BOOTH_POS[0], BOOTH_POS[1], 128, 64));
+    this.paintVisitorsGate(el);
+    const ts = this.ticketState();
+    if (ts.st === "ready") {
+      // Tipp-Fläche über dem Kassenhäuschen (kein Button im Button: die Eingangskarte ist selbst ein Button)
+      const hit = document.createElement("span"); hit.className = "booth-hit"; hit.setAttribute("role", "button"); hit.setAttribute("aria-label", "Kasse: Eintritt einsammeln");
+      hit.style.left = (100 * (BOOTH_POS[0] - 2) / 128) + "%"; hit.style.top = (100 * (BOOTH_POS[1] - 8) / 64) + "%";
+      hit.style.width = (100 * 20 / 128) + "%"; hit.style.height = (100 * 24 / 64) + "%";
+      hit.innerHTML = `<span class="booth-coin">🪙</span>`;
+      hit.onclick = e => { e.stopPropagation(); e.preventDefault(); this.collectTicket(el); };
+      el.appendChild(hit);
+    }
     // Schild mit Namen
     const P = GateScene.plaque(has), sign = document.createElement("div");
     sign.className = "gate-sign" + (has("gold") ? " gold" : "");
@@ -5875,6 +5954,70 @@ const App = {
     return `<div class="food-row locked-row"><span class="food-ico lock-ico">🔒</span>
       <div class="food-txt"><b>Bald neu</b><span>kommt mit einem neuen Tier</span></div></div>`;
   },
+  /* ---------- Eintritt ---------- */
+  /* sitzende Wörter – im Lehrkräfte-Test kann man eine Zahl vortäuschen (gilt nur für Besucher und Fabelwesen-Stufen) */
+  solidFx() { const T = this.A.test; return T && T.solid != null ? T.solid : Plan.solidCount(); },
+  ticketState() {
+    const A = this.A, t = U.today(), n = this.solidFx();
+    if (A.ticketDay === t) return { st: "done", n: A.ticketN || 0 };
+    if (n < 1) return { st: "nowords", n };
+    if (!this.zooOpen()) return { st: A.unlocked.some(id => this.sad(id)) ? "sad" : "closed", n };
+    return { st: "ready", n };
+  },
+  /* Besucher kommen, sobald heute alle Tiere satt und alle Gehege sauber sind (Happy Zoo) */
+  zooOpen() { return this.A.unlocked.length > 0 && this.zooLevel() >= 1; },
+  visitorCount() { return this.zooOpen() ? Math.min(GATE_VIS_SPOTS.length, Math.ceil(this.solidFx() / 10)) : 0; },
+  /* Kasse antippen: Münzen fliegen aus dem Kassenhäuschen, es klimpert, und es steht da, wie viele Besucher gekommen sind */
+  collectTicket(sceneEl) {
+    const ts = this.ticketState(); if (ts.st !== "ready") return;
+    const A = this.A, xp = ts.n * TICKET_XP_PER_WORD;
+    A.ticketDay = U.today(); A.ticketN = ts.n; Store.save();
+    Plan.addXP(xp);
+    document.querySelectorAll(".pill.gold").forEach(p => { if (/XP/.test(p.textContent)) p.textContent = `⭐ ${A.wallet} XP`; });
+    const sc = sceneEl || document.querySelector("[data-gatescene]");
+    Sound.play("coin"); Sound.play("finish");
+    Speech.say(`${ts.n} visitors today!`);
+    if (!sc) { this.render(true); return; }
+    sc.querySelectorAll(".booth-hit").forEach(b => b.remove());
+    const bx = BOOTH_POS[0] + 8, by = BOOTH_POS[1] + 4, nCoins = Math.min(14, Math.max(4, Math.ceil(ts.n / 8)));
+    for (let i = 0; i < nCoins; i++) {
+      const c = Pix.el("xcoin", "coin-fly", bx - 2 + (i % 5) - 2, by, 128, 64);
+      c.style.setProperty("--dx", ((i % 7) - 3) * 6 + "px"); c.style.animationDelay = (i * 0.07).toFixed(2) + "s";
+      sc.appendChild(c);
+    }
+    const txt = document.createElement("div"); txt.className = "ticket-float";
+    txt.innerHTML = `🎟️ <b>${ts.n} visitors today!</b><br>${ts.n} Besucher · +${xp} XP`;
+    sc.appendChild(txt);
+    txt.addEventListener("animationend", () => this.render(true), { once: true });
+  },
+  ticketRow() {
+    const ts = this.ticketState();
+    const msg = { done: `heute ✓ ${ts.n} Besucher`, nowords: "kommt, sobald das erste Wort sitzt", learn: "öffnet nach deiner ersten Lernrunde heute",
+      closed: "Besucher kommen, wenn alle Tiere satt und alle Gehege sauber sind", sad: "keine Besucher – ein Tier ist traurig. Erst trösten!" }[ts.st] || "";
+    return `<div class="zs-row"><span class="zs-name">🎟️ Eintritt</span>${ts.st === "ready" ? `<button class="btn primary ticket-btn" data-ticket>🎟️ Kasse: ${ts.n} Besucher</button>` : `<b>${ts.st === "done" ? "+" + ts.n * TICKET_XP_PER_WORD : "–"}</b><span class="zs-next">${msg}</span>`}</div>`;
+  },
+  /* kleine Besucher zeichnen: am Eingang und am Zaun der Gehege */
+  visitorEl(i, x, y, W, H, wide) {
+    const r = Pix.rng("v" + i), winter = ["winter", "late"].includes(this.look()) || this.season().id === "xmas", summer = !this.look();
+    const kid = r() < 0.35, ice = summer && !kid && r() < 0.4;
+    const name = kid ? (winter ? "visitor_kid_w" : "visitor_kid") : winter ? "visitor_w" : ice ? "visitor_ice" : "visitor";
+    const map = { H: VIS_HAIR[Math.floor(r() * VIS_HAIR.length)], S: VIS_SKIN[Math.floor(r() * VIS_SKIN.length)], B: VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)] };
+    if (winter) { map.H = VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)]; map.C = VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)]; }   // bunte Mützen und Schals
+    const el = Pix.elVar(name, map, false, "visitor v" + (i % 3), x, y, W, H);   // Anker: Füße (unten Mitte)
+    return el;
+  },
+  paintVisitorsGate(el) {
+    const n = this.visitorCount();
+    GATE_VIS_SPOTS.slice(0, n).forEach((p, i) => el.appendChild(this.visitorEl(i, p[0], p[1], 128, 64)));
+  },
+  paintVisitorsEnc(el, a) {
+    if (!this.zooOpen()) return;
+    const k = this.A.unlocked.indexOf(a.id), n = this.solidFx();
+    if (k < 0) return;
+    // nur VOR dem Gehege: Füße ganz unten (außerhalb des Zauns), nicht an den Seiten und nicht vor dem Tor
+    const spots = [[16, 44], [47, 44]];
+    [10 + 12 * k, 60 + 12 * k].forEach((need, j) => { if (n >= need) el.appendChild(this.visitorEl(20 + k * 2 + j, spots[j][0], spots[j][1], 64, 44)); });
+  },
   /* ---------- Sonderformen ---------- */
   skinOwned(id) { const A = Store.data && this.A; return !!(A && A.skins && A.skins[id]); },
   skinOn(id) { return this.formOf(id) === "skin"; },
@@ -5901,12 +6044,14 @@ const App = {
   formName(id, f) { const a = this.animal(id); return f === "fable" ? FABLES[id].name : f === "skin" ? SKINS[id].name : a.name; },
   formEn(id, f) { const a = this.animal(id); return f === "fable" ? FABLES[id].en : f === "skin" ? SKINS[id].en : a.en; },
   /* wie viele Fabelwesen sind schon freigeschaltet (Stufen erreicht) und wie viele gekauft */
-  fableSlots() { const n = Plan.solidCount(), r = Plan.reviewsDone(); return FABLE_TIERS.filter((t, i) => n >= t || r >= FABLE_ALT[i]).length; },
+  fableSlots() { const n = this.solidFx(), r = Plan.reviewsDone(); return FABLE_TIERS.filter((t, i) => n >= t || r >= FABLE_ALT[i]).length; },
+  /* ein Gehege kann sich erst verwandeln, wenn beide Tiere und das Baby da sind */
+  fableReady(id) { return this.A.unlocked.includes(id) && this.hasFriend(id) && this.hasBaby(id); },
   fableCount() { return Object.keys((this.A && this.A.fables) || {}).length; },
   fableNext() { const k = this.fableSlots(); return k < FABLE_TIERS.length ? { words: FABLE_TIERS[k], alt: FABLE_ALT[k] } : null; },
   buyFable(id) {
     const A = this.A, fb = FABLES[id];
-    if (!fb || this.fableOwned(id) || !A.unlocked.includes(id) || this.fableCount() >= this.fableSlots() || A.wallet < FABLE_PRICE) return;
+    if (!fb || this.fableOwned(id) || !this.fableReady(id) || this.fableCount() >= this.fableSlots() || A.wallet < FABLE_PRICE) return;
     A.wallet -= FABLE_PRICE; A.fables = A.fables || {}; A.fables[id] = U.today(); this.setForm(id, "fable");
     Store.save(); Sound.play("coin");
     this.render(true);
@@ -5922,20 +6067,23 @@ const App = {
   },
   fableCard() {
     const A = this.A, slots = this.fableSlots(), have = this.fableCount(), free = slots - have, nx = this.fableNext();
-    const n = Plan.solidCount(), r = Plan.reviewsDone();
+    const n = this.solidFx(), r = Plan.reviewsDone();
     const head = nx ? `Nächstes Fabelwesen bei <b>${nx.words} sitzenden Wörtern</b> (${Math.min(n, nx.words)}/${nx.words}) oder <b>${nx.alt} Wiederholungen</b> (${Math.min(r, nx.alt)}/${nx.alt}).` : "Alle Stufen erreicht – großartig!";
     const rows = ANIMALS.map(a => {
       if (!A.unlocked.includes(a.id)) return this.lockedRow();
       const fb = FABLES[a.id], own = this.fableOwned(a.id);
-      const sub = own ? (this.formOf(a.id) === "fable" ? "✓ gerade im Zoo" : "✓ gekauft, gerade aus") : free > 0 ? `statt ${a.name}` : "wartet auf die nächste Stufe";
+      const ready = this.fableReady(a.id);
+      const sub = own ? (this.formOf(a.id) === "fable" ? "✓ gerade im Zoo" : "✓ gekauft, gerade aus")
+        : !ready ? (this.hasFriend(a.id) ? "erst, wenn das Baby da ist" : "erst, wenn beide Tiere und das Baby da sind")
+        : free > 0 ? `statt ${a.name}` : "wartet auf die nächste Stufe";
       const btn = own ? `<button class="buy" data-formcycle="${a.id}">⇄</button>`
-        : free > 0 ? `<button class="buy" data-buyfable="${a.id}" ${A.wallet >= FABLE_PRICE ? "" : "disabled"}>⭐ ${FABLE_PRICE}</button>` : `<span class="have">🔒</span>`;
+        : ready && free > 0 ? `<button class="buy" data-buyfable="${a.id}" ${A.wallet >= FABLE_PRICE ? "" : "disabled"}>⭐ ${FABLE_PRICE}</button>` : `<span class="have">🔒</span>`;
       return `<div class="food-row"><span class="food-ico" data-fableico="${a.id}"></span>
         <div class="food-txt"><b>${U.esc(fb.name)}</b><span><em>${U.esc(fb.en)}</em> · ${sub}</span></div>${btn}</div>`;
     }).join("");
     return `<section class="card" id="shop-fables">
         <div class="card-title title-row">🦄 Fabelwesen <span class="pill gold">${have}/${FABLE_TIERS.length}</span></div>
-        <p class="small">Verwandle deine Tiere in Fabelwesen! Bei ${FABLE_TIERS.join(", ")} sitzenden Wörtern wird jeweils eins frei. Du suchst dir aus, welches Tier sich verwandelt, und kannst im Gehege jederzeit zurückwechseln.</p>
+        <p class="small">Verwandle deine Tiere in Fabelwesen! Bei ${FABLE_TIERS.join(", ")} sitzenden Wörtern wird jeweils eins frei. Du suchst dir aus, welches Gehege sich verwandelt – dort müssen beide Tiere und das Baby wohnen. Im Gehege kannst du jederzeit zurückwechseln.</p>
         <p class="small">${free > 0 ? `✨ <b>${free === 1 ? "Ein Fabelwesen ist" : free + " Fabelwesen sind"} frei!</b> ` : ""}${head}</p>
         ${rows}
       </section>`;
@@ -6034,6 +6182,8 @@ const App = {
     if (A.revRounds) A.revRounds.day -= 1;
     Object.keys(A.packLearned || {}).forEach(k => A.packLearned[k] -= 1);
     Object.keys(A.packFull || {}).forEach(k => A.packFull[k] -= 1);
+    if (A.ticketDay != null) A.ticketDay -= 1;
+    if (A.holidayDay != null) A.holidayDay -= 1;
     Object.keys(A.babies || {}).forEach(k => A.babies[k] -= 1);
     if (A.gateDay != null) A.gateDay -= 1;
     Store.save();
