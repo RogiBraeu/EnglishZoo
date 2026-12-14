@@ -610,13 +610,21 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 .task-sent .word-small { font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 10px; }
 .ex-sent.in-sheet { font-size: 19px; font-weight: 700; margin: 2px 0 8px; }
 .task-sent { display: block; } .task-sent .ts-line { display: block; }
+.pk-xp.full { color: #3b7d23; font-weight: 700; }
+.ls-sheet .btn.waiting { opacity: 0.75; }
+/* Wolkenelefant: leichtes Regenbogen-Glitzern */
+.scene.fable-glitter .px-frame[class*="f-elephant"], .scene.fable-glitter canvas.animal { filter: saturate(1.1); }
+.scene.fable-glitter .px-frame.step[class*="f-elephant"] { animation: bob .5s steps(2) infinite, fableGlit 2.6s ease-in-out infinite; }
+.scene.fable-glitter .px-frame:not(.step)[class*="f-elephant"], .scene.fable-glitter canvas.animal { animation: fableGlit 2.6s ease-in-out infinite; }
+@keyframes fableGlit { 0%, 100% { filter: brightness(1) saturate(1.05) hue-rotate(0deg); } 50% { filter: brightness(1.15) saturate(1.5) hue-rotate(25deg); } }
+@media (prefers-reduced-motion: reduce) { .scene.fable-glitter .px-frame, .scene.fable-glitter canvas.animal { animation: none !important; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.38";
+const APP_VERSION = "1.49";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -1547,9 +1555,32 @@ const Speech = {
       u.lang = "en-GB";
       if (this.voice) u.voice = this.voice;
       u.rate = slow ? 0.6 : 0.9;
+      this.track(u);
       speechSynthesis.speak(u);
     } catch (e) {}
   },
+  /* Wird gerade noch vorgelesen? Für „Weiter“ nach dem Beispielsatz: der Druck wird gemerkt,
+     gewechselt wird erst, wenn der Satz zu Ende ist (mit Sicherheitsnetz, falls der Browser das Ende nicht meldet). */
+  track(u) {
+    this.cur = u; this.curLen = (u.text || "").length; this.curStarted = false; this.curAt = Date.now();
+    u.onstart = () => { if (this.cur === u) { this.curStarted = true; this.curAt = Date.now(); } };
+    u.onend = u.onerror = () => { if (this.cur !== u) return; this.cur = null; this.flush(); };
+  },
+  busy() {
+    if (!this.cur) return false;
+    // Hat die Stimme nach 1,5 s noch nicht angefangen (Gerät ohne Sprachausgabe), wird nicht gewartet
+    if (!this.curStarted && Date.now() - this.curAt > 1500) return false;
+    try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { this.cur = null; return false; } } catch (e) { return false; }
+    return true;
+  },
+  whenDone(cb) {
+    if (!this.busy()) return cb();
+    (this.waiters = this.waiters || []).push(cb);
+    clearTimeout(this.safety);
+    const rest = this.curStarted ? Math.min(15000, 2000 + this.curLen * 110) - (Date.now() - this.curAt) : 1500 - (Date.now() - this.curAt);
+    this.safety = setTimeout(() => { this.cur = null; this.flush(); }, Math.max(200, rest));
+  },
+  flush() { clearTimeout(this.safety); const w = this.waiters || []; this.waiters = []; w.forEach(f => f()); },
   /* mehrere Texte direkt nacheinander vorlesen (erst das Wort, dann der Beispielsatz) */
   sayAll(list) {
     if (!this.ok || !Store.data.settings.speech) return;
@@ -1946,11 +1977,17 @@ const Lesson = {
       <button class="btn big ${ok ? "primary" : "warm"}" data-next>Weiter</button>`;
     sheet.hidden = false;
     sheet.querySelectorAll("[data-say]").forEach(b => b.onclick = () => Speech.say(b.dataset.say));
-    const next = sheet.querySelector("[data-next]");
-    next.onclick = () => { Sound.play("tap"); this.idx++; this.render(); };
+    const next = sheet.querySelector("[data-next]"), idxNow = this.idx, spoken = exS ? exS.en : info.sayAfter;
+    const go = () => { if (this.idx !== idxNow || document.getElementById("lesson").hidden) return; this.idx++; this.render(); };
+    next.onclick = () => {
+      if (next.dataset.wait) return;
+      Sound.play("tap");
+      // Der Beispielsatz wird immer zu Ende vorgelesen: der Druck auf „Weiter“ wird gemerkt, gewechselt wird am Satzende
+      if (spoken && Speech.busy()) { next.dataset.wait = "1"; next.classList.add("waiting"); next.textContent = "🔊 Gleich geht's weiter …"; Speech.whenDone(go); }
+      else go();
+    };
     next.focus({ preventScroll: true });
-    if (exS) Speech.say(exS.en);
-    else if (info.sayAfter) Speech.say(info.sayAfter);
+    if (spoken) Speech.say(spoken);
   },
 
   /* kleine Zeile unter dem Lob: Stufe gestiegen / neues Wort / sitzt! */
@@ -1969,6 +2006,7 @@ const Lesson = {
     // Alle XP der Einheit kommen erst jetzt aufs Konto – wer abbricht, bekommt keine (sonst könnte man Anfänge immer wieder „farmen“)
     if (st.xp > 0) Plan.addXP(st.xp);
     Plan.lessonFinished();
+    if (this.opts.onFinish) this.opts.onFinish(st);                       // gleich beim Abschluss (nicht erst beim Schließen)
     if (this.plan.kind === "new") {
       const pack = Plan.packs(this.plan.setId)[this.plan.packIndex];
       if (pack && pack.done) { const t = U.today(); Store.data.packsDone[t] = (Store.data.packsDone[t] || 0) + 1; Store.save(); }
@@ -2877,14 +2915,26 @@ const SPR = {
 
 const Pix = {
   cache: {},
-  canvas(name, flip) {
-    const key = name + (flip ? "_f" : "");
+  skinOf: null,   /* wird von App gesetzt: liefert die aktive Sonderform für ein Bild (Tier-Id oder "fable:Tier-Id") */
+  /* forceSkin: Tier-Id (Sonderform) oder "fable:Tier-Id" (Fabelwesen) – zum Zeigen im Shop */
+  form(name, forceSkin) { const f = forceSkin !== undefined ? forceSkin : (this.skinOf ? this.skinOf(name) : null); return f || null; },
+  /* Fabelwesen dürfen oben etwas höher sein (Horn, Flügel, Krone): so viele Reihen ragen sie über das Tierbild hinaus */
+  padOf(name, forceSkin) { const f = this.form(name, forceSkin); return f && f.startsWith("fable:") && FABLE_SPR[name] ? (FABLE_PAD[name] || 0) : 0; },
+  canvas(name, flip, forceSkin) {
+    const f = this.form(name, forceSkin), fable = !!(f && f.startsWith("fable:") && FABLE_SPR[name]);
+    const sid = f && !fable && !f.startsWith("fable:") ? f : null, sk = sid ? SKINS[sid] : null;
+    const key = name + (flip ? "_f" : "") + (fable ? "~fable" : sk ? "~" + sid : "");
     if (this.cache[key]) return this.cache[key];
-    const rows = SPR[name], h = rows.length, w = Math.max(...rows.map(r => r.length));
+    const rows = fable ? FABLE_SPR[name] : SPR[name], h = rows.length, w = Math.max(...rows.map(r => r.length));
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     const g = c.getContext("2d");
+    const pat = sk && sk.pat ? SKIN_PAT[sk.pat] : null;
     rows.forEach((r, y) => [...r].forEach((ch, x) => {
-      if (ch !== "." && PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(flip ? w - 1 - x : x, y, 1, 1); }
+      if (ch === ".") return;
+      let col = fable ? (FABLE_PAL[ch] || PAL[ch]) : PAL[ch];
+      if (!col) return;
+      if (sk) col = (pat && pat(ch, x, y, r, w, sk)) || sk.map[ch] || col;
+      g.fillStyle = col; g.fillRect(flip ? w - 1 - x : x, y, 1, 1);
     }));
     return this.cache[key] = c;
   },
@@ -2892,11 +2942,11 @@ const Pix = {
   /* Sprite als eigenes, skaliertes Element (in % des Szenenrahmens) */
   el(name, cls, x, y, W, H, flip) {
     const s = this.size(name);
-    const src = this.canvas(name, flip);
-    const c = document.createElement("canvas"); c.width = s.w; c.height = s.h;
+    const src = this.canvas(name, flip), pad = this.padOf(name);
+    const c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
     c.getContext("2d").drawImage(src, 0, 0);
     c.className = "px " + (cls || "");
-    c.style.left = (100 * x / W) + "%"; c.style.top = (100 * y / H) + "%"; c.style.width = (100 * s.w / W) + "%";
+    c.style.left = (100 * x / W) + "%"; c.style.top = (100 * (y - pad) / H) + "%"; c.style.width = (100 * s.w / W) + "%";
     c.style.zIndex = Pix.depth(y + s.h, cls);
     return c;
   },
@@ -2907,10 +2957,11 @@ const Pix = {
     if (/\btoy\b/.test(cls || "")) return 9;   // feste Spielgeräte (Eisrutsche, Bürste): die Tiere spielen darauf/davor
     return 10 + Math.round(bottom);
   },
-  icon(name) {
+  icon(name, forceSkin) {
     const s = this.size(name);
-    const c = document.createElement("canvas"); c.width = s.w; c.height = s.h;
-    c.getContext("2d").drawImage(this.canvas(name), 0, 0);
+    const src = this.canvas(name, false, forceSkin);
+    const c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+    c.getContext("2d").drawImage(src, 0, 0);
     c.className = "px-icon"; return c;
   },
   rng(seed) { let a = 0; for (const ch of seed) a = (a * 31 + ch.charCodeAt(0)) | 0;
@@ -3616,6 +3667,108 @@ const PWA = {
   }
 };
 
+/* Sonderformen: einmal mit XP kaufen, danach im Gehege jederzeit hin und her wechseln.
+   Alle Tiere des Geheges (beide Tiere und das Baby) bekommen das neue Aussehen, die Abläufe bleiben gleich. */
+const SKIN_PRICE = 1500;
+const SKINS = {
+  penguin: { name: "Kaiserpinguin", pl: "Kaiserpinguine", en: "emperor penguin", map: { D: "#22303f", o: "#ffb52e" }, pat: "neck" },
+  seal: { name: "Seeleopard", pl: "Seeleoparden", en: "leopard seal", map: { G: "#b7bcc4", D: "#5c6270" }, pat: "spots" },
+  owl: { name: "Schneeeule", pl: "Schneeeulen", en: "snowy owl", map: { n: "#eef1f4", N: "#ffffff", s: "#dde2e8", c: "#ffffff" }, pat: "speckle" },
+  elephant: { name: "Mammut", pl: "Mammuts", en: "mammoth", map: { G: "#8a4b2a", g: "#b8743f" }, pat: "fur" },
+  zebra: { name: "Quagga", pl: "Quaggas", en: "quagga", map: { w: "#d9b27c", D: "#8a5a32" }, pat: "quagga" },
+  tiger: { name: "weißer Tiger", pl: "weiße Tiger", en: "white tiger", map: { t: "#f1efe6" } },
+  giraffe: { name: "Netzgiraffe", pl: "Netzgiraffen", en: "reticulated giraffe", map: { y: "#fff1d6", n: "#8a3f1a" } },
+  lion: { name: "weißer Löwe", pl: "weiße Löwen", en: "white lion", map: { y: "#f4ecdc", Y: "#d8c9ad", n: "#e0cfae", N: "#efe4cf" } }
+};
+/* Fabelwesen: die nächste Stufe nach der Sonderform. Bei 50, 65, 80 … 155 sitzenden Wörtern wird jeweils ein Fabelwesen frei
+   (oder über den Fleiß-Weg mit vielen Wiederholungen). Das Kind sucht sich aus, welches Tier es verwandelt – vorausgesetzt,
+   es hat für dieses Tier schon die Sonderform. Die Zähler (sitzende Wörter, Wiederholungen) werden nur gelesen, nie zurückgesetzt. */
+const FABLE_PRICE = 2000;
+const FABLE_TIERS = [50, 65, 80, 95, 110, 125, 140, 155];
+const FABLE_ALT = [3850, 4000, 4150, 4250, 4350, 4500, 4550, 4600];   /* Fleiß-Weg: per Simulation, durchschnittliche Kinder kommen zuerst über die Wörter */
+const FABLES = {
+  zebra: { name: "Einhorn", pl: "Einhörner", en: "unicorn", story: "Das Einhorn ist das Nationaltier von Schottland!" },
+  lion: { name: "Greif", pl: "Greife", en: "griffin", story: "Halb Adler, halb Löwe: In alten Sagen bewacht der Greif Schätze." },
+  owl: { name: "Phönix", pl: "Phönixe", en: "phoenix", story: "Der Phönix ist ein Feuervogel aus alten Sagen." },
+  giraffe: { name: "Qilin", pl: "Qilins", en: "qilin", story: "Als vor 600 Jahren die erste Giraffe nach China kam, hielten die Menschen sie für ein Qilin – ein Glückstier aus den Sagen." },
+  tiger: { name: "Sternentiger", pl: "Sternentiger", en: "star tiger", story: "Seine Streifen leuchten wie Sterne in der Nacht." },
+  penguin: { name: "Yeti", pl: "Yetis", en: "yeti", story: "Der Yeti ist der sagenhafte Schneemensch aus dem Himalaya. Gesehen hat ihn noch niemand – außer dir!" },
+  elephant: { name: "Drache", pl: "Drachen", en: "dragon", story: "Statt Wasser zu spritzen, speit er Feuer! In Wales ist ein roter Drache sogar auf der Flagge." },
+  seal: { name: "Seedrache", pl: "Seedrachen", en: "sea dragon", story: "Seedrachen schwimmen in Sagen durch die tiefsten Meere." }
+};
+const FABLE_PAL = {"q": "#f7c948", "f": "#ff6a2b", "h": "#ffe08a", "v": "#d9412b", "i": "#bfefff", "I": "#3d8fd6", "U": "#eaf8ff", "j": "#3fb39a", "J": "#2a8f7a", "u": "#2c3e8f", "x": "#7fe7ff", "z": "#b9a7e8", "Z": "#ddd2f7", "d": "#2f8f83", "O": "#8fd9c6", "P": "#1d5e57", "m": "#e05aa8", "a": "#c49a4a", "1": "#e8475f", "2": "#f28a2e", "3": "#f4cf4f", "4": "#5cc46a", "5": "#4D96FF", "6": "#9b6bd6"};
+const FABLE_PAD = {"elephant": 5, "elephant_baby": 2, "elephant_sleep": 5, "giraffe": 2, "giraffe_baby": 2, "giraffe_sleep": 2, "lion": 5, "lion_roar": 5, "owl": 3, "owl_baby": 2, "owl_sleep": 3, "seal": 2, "zebra": 4, "zebra_baby": 2, "zebra_sleep": 4};
+const FABLE_SPR = {
+    elephant: ["............k.....", "...........kfk..k.", "..q..q....kffk.kfk", "..kq.kq..kfvfkkffk", "...kkkk..kfvvffvfk", "..kLLLLk.kfvvvvvk.", ".kLLkLLLkkkfkkfkk.", "kLLLLLLLLkLLLLLLLk", "kkkkLLLLLLLlLLlLLk", ".kLLLLLLLLLLLLLLLk", "..kkkLLLLLLLLLLLLk", "....kLqqqqqqqLLLkk", "....kLqqqqqqqLLkLk", "....kLLqqqqqLLLkLk", ".....kLLLLLLLLLkfk", ".....kLLLkkkkLLLk.", ".....kLLk...kLLk..", ".....kLLk...kLLk..", ".....kqqk...kqqk.."],
+    elephant_baby: ["......kk...", ".q.q.kffk..", ".kkkkkfk...", "kLLLLkkkkk.", "kLkLLLLLLLk", "kfLLLLLlLLk", ".kkkLqqqLLk", "...kLqqqLLk", "...kLLLLLkk", "...kLkkkLk.", "...kLk.kLk.", "...kkk.kkk."],
+    elephant_sleep: ["............k.....", "...........kfk..k.", "..q..q....kffk.kfk", "..kq.kq..kfvfkkffk", "...kkkk..kfvvffvfk", "..kLLLLk.kfvvvvvk.", ".kLLLLLLkkkfkkfkk.", "kLLLkkLLLkLLLLLLLk", "kkkkLLLLLLLlLLlLLk", ".kLLLLLLLLLLLLLLLk", "..kkkLLLLLLLLLLLLk", "....kLqqqqqqqLLLkk", "....kLqqqqqqqLLkLk", "....kLLqqqqqLLLkLk", ".....kLLLLLLLLLkfk", ".....kLLLkkkkLLLk.", ".....kLLk...kLLk..", ".....kLLk...kLLk..", ".....kqqk...kqqk.."],
+    elephant_trumpet: ["qf.f.......k......", "fqfqf.....kfk..k..", ".fvqfkk..kffk.kfk.", "..fvkLLk.kfvfkkffk", "...kLLLLkkfvvffvfk", "...kLkLLLkfvvvvvk.", "..kLLLLLLLkkfkkfk.", "..kLLLLLLLLLlLLlLk", ".kLLLLLLLLLLLLLLLk", "..kkkLLLLLLLLLLLLk", "....kLqqqqqqqLLLkk", "....kLqqqqqqqLLkLk", "....kLLqqqqqLLLkLk", ".....kLLLLLLLLLkfk", ".....kLLLkkkkLLLk.", ".....kLLk...kLLk..", ".....kLLk...kLLk..", ".....kqqk...kqqk.."],
+    giraffe: ["aq.q.q........", "..q.q.........", "..k.k.........", ".kJkjk........", ".kjjJjk.......", "kjjkjjJf......", "kjJjjJjqf.....", ".kkjJjkf......", "...kjjkqf.....", "...kjqkf......", "...kJjkqf.....", "...kqjkf......", "...kjJkqf.....", "...kJjkfkkkkk.", "...kjjJjqJjjJk", "...kjqjjJjjqjk", "...kJjjJqjJjjk", "...kjjJqjJjjJk", "....kkjjJjjJkk", "....kjk..kJk..", "....kjk..kjk..", "....kJk..kjk..", "....www..www..", "...wwwwwwwwww."],
+    giraffe_baby: ["q...q.....", ".q.q......", ".k.k......", "kjkjk.....", "kJjjJkq...", "kjkJjkf...", ".kkjjkq...", "..kjqkf...", "..kJjkq...", "..kjjkkkk.", "..kjJjjqjk", "..kJqjJjjk", "...kkJjjkk", "...kJk.kjk", "...kjk.kjk", "...www.www", "..wwwwwwww"],
+    giraffe_sleep: ["aq.q.q........", "..q.q.........", "..k.k.........", ".kJkjk........", ".kjjJjk.......", "kjjJjjJf......", "kjkkjJjqf.....", ".kkjJjkf......", "...kjjkqf.....", "...kjqkf......", "...kJjkqf.....", "...kqjkf......", "...kjJkqf.....", "...kJjkfkkkkk.", "...kjjJjqJjjJk", "...kjqjjJjjqjk", "...kJjjJqjJjjk", "...kjjJqjJjjJk", "....kkjjJjjJkk", "....kjk..kJk..", "....kjk..kjk..", "....kJk..kjk..", "....www..www..", "...wwwwwwwwww."],
+    lion: ["..................kk.", "...............kkwwk.", ".............kkwwqwk.", "...........kkwwwqwk..", ".........kkwwwqqwk...", "..kkkk...kkwwwqqwk...", ".kwwwwk.kwwwqqwwk....", "kwwkwwwkkwwqqwwwwk...", "kqqwwwwwkwwqqwwwk....", "qqqkwwwwkkwwwwwkkkk..", ".kkwwwwNNkyyyyyyyyyk.", "..kwwwNNNyyyyyyyyyyk.", "..kwwNNNyyyyyyyyyyyk.", "...kNNNNkyyyyyyyyyykb", "....kkkkYyyyyyyyyyYkb", "...kkkkkYykkkkkkkYyk.", "....kqqk.......kyyk..", "....kqqk.......kyyk..", "...kqkqk.......kkkk.."],
+    lion_baby: ["..kkkk.......", ".kwwwwk......", "kwkwwwk.kkk..", "qqkwwwkkwwqk.", "kqwwwNyyyyyk.", "..kkykkkkkyk.", "...kyk...kyk.", "...kkk...kkk."],
+    lion_roar: ["..................kk.", "...............kkwwk.", ".............kkwwqwk.", "...........kkwwwqwk..", ".........kkwwwqqwk...", "..kkkk...kkwwwqqwk...", ".kwwwwk.kwwwqqwwk....", "kwwkwwwkkwwqqwwwwk...", "kqqqwwwwkwwqqwwwk....", "..vkwwwwkkwwwwwkkkk..", "kqqwwwwNNkyyyyyyyyyk.", "..kwwwNNNyyyyyyyyyyk.", "..kwwNNNyyyyyyyyyyyk.", "...kNNNNkyyyyyyyyyykb", "....kkkkYyyyyyyyyyYkb", "...kkkkkYykkkkkkkYyk.", "....kqqk.......kyyk..", "....kqqk.......kyyk..", "...kqkqk.......kkkk.."],
+    lion_sleep: ["...kkkk...............", "..kwwwwk..............", ".kwwwwwwk......kkk....", "kqqkkwwwk...kkkwwwk...", "qqqkwwwwkkkkwwwqqwkk..", "kqkwwwwNNyyyyyyyyyyk..", "..kwwNNNyyyyyyyyyyyykb", ".kkkkkkkkkkkkkkkkkkkkb"],
+    lioness: ["..kkkk..........kk..", ".kwwwwk......kkkwwk.", "kwwkwwwk...kkwwwqwk.", "kqqwwwwwkkkwwqqwwk..", "qqqkwwwwkyyyyyyyyk..", ".kkwwwNNkyyyyyyyykk.", "..kwwNNyyyyyyyyyyykb", "..kkkNyyyyyyyyyyyyk.", "....kyykkkkkkkkyyk..", "....kqk.......kyk...", "....kqk.......kyk...", "...kqkqk......kkk..."],
+    lioness_sleep: ["..kkkk..............", ".kwwwwk.............", "kwwwwwwk.....kkkk...", "qqkkwwwkkkkkkwwqqk..", "qqkwwwwwkyyyyyyyyk..", "kkwwwNNykyyyyyyyykk.", ".kwwNNyyyyyyyyyyyykb", "..kkkkkkkkkkkkkkkkk."],
+    owl: [".....f..f...", "....fqffqf..", "...fqqfqqf..", ".k........k.", ".kk......kk.", ".kvkkkkkkvk.", "kvvvvvvvvvvk", "kvhhhvvhhhvk", "kvhkhvvhkhvk", "kvhhhyyhhhvk", "kvvvvyyvvvvk", "kvoovvvvoovk", "kvovovvovovk", "kvvoooooovvk", ".kvvvvvvvvk.", "..kkkkkkkk..", "...oo..oo..."],
+    owl_baby: ["....q...", "...f.f..", ".k....k.", "kvvkkvvk", "kwwvvwwk", "kwkvvkwk", "kvvyyvvk", "kvhhhhvk", ".kvhhvk.", "..kkkk..", "..o..o.."],
+    owl_baby_fly: ["k...kkkk...k", "kk.kvwwvk.kk", "kffkwkkwkffk", ".kfvvvyvvffk", "..kvvhhvvk..", "...kkkkkk..."],
+    owl_fly: ["fq......kfqk......qf", "kk.....kvkkvk.....kk", "kfk...kvhvvhvk...kqk", "kqfqkkvkvvkvkvkkfqfk", "fkqfqvvvvyyvvvvfqfkf", "..kqfvovvvvvvovqfk..", "...kkkkvoooovkkkk...", ".......kvvvvk.......", "........o..o........"],
+    owl_sleep: [".....f..f...", "....fqffqf..", "...fqqfqqf..", ".k........k.", ".kk......kk.", ".kvkkkkkkvk.", "kvvvvvvvvvvk", "kvvvvvvvvvvk", "kvkkkvvkkkvk", "kvvvvyyvvvvk", "kvvvvyyvvvvk", "kvoovvvvoovk", "kvovovvovovk", "kvvoooooovvk", ".kvvvvvvvvk.", "..kkkkkkkk..", "...oo..oo..."],
+    penguin: ["...kkkkkk...", "..kwwwwwwk..", ".kwwiiiiwwk.", ".kwikiikiwk.", ".kwiiIIiiwk.", "kwwkiiiikwwk", "kwwwkkkkwwwk", "kwkwwwwwwkwk", "kwkwwgwwwkwk", "kwkwwwwgwkwk", ".kkwgwwwwkk.", "..kwwwwgwk..", "..kwwkkwwk..", ".kiik..kiik.", ".kkkk..kkkk."],
+    penguin_baby: ["..kkkk..", ".kwwwwk.", "kwiiiiwk", "kwkiikwk", ".kiIIik.", "kwwwwwwk", "kwwgwwwk", ".kwwwwk.", ".ii..ii."],
+    penguin_sleep: ["...kkkkkk...", "..kwwwwwwk..", ".kwwiiiiwwk.", ".kwkkiikkwk.", ".kwiiIIiiwk.", "kwwkiiiikwwk", "kwwwkkkkwwwk", "kwkwwwwwwkwk", "kwkwwgwwwkwk", "kwkwwwwgwkwk", ".kkwgwwwwkk.", "..kwwwwgwk..", "..kwwkkwwk..", ".kiik..kiik.", ".kkkk..kkkk."],
+    penguin_slide: [".....kkkkk......", "...kkwwwwwkkkkk.", "..kwikwiwwwwwwwk", "kiiwiiwwwgwwwwwk", ".kkwwwwwwwwgwwwk", "...kwwwwwwwwwwkk", "....kkkkkkkkkkii"],
+    penguin_swim: ["..kkkk..", ".kwwwwk.", ".kikikk.", "iiwiiwk.", ".eeeeeee", "eweeeewe"],
+    seal: ["..............q.", ".............f..", "...........kkk..", "..........kdddk.", ".....q.q.kddkddk", "....f.f.fkddddPk", "...kkkkkkdddddk.", "..kddddddddddk..", ".kddddddddddOk..", "kdOOOOOOOOOOOk..", "kdkk.kdk..kddk..", ".k....k....kk..."],
+    seal_baby: ["........kk..", "....q..kOOk.", "...f.f.kOkOk", "..kkkkkOOOOk", ".kOOOOOOOOk.", "kdOOOOOOOOk.", ".kk.kOk.kk.."],
+    seal_sleep: ["..............q.", ".............f..", ".....q.q...kkk..", "....f.f.f.kdddk.", "...kkkkkkkdPPdPk", "..kdddddddddddk.", ".kddddddddddOk..", "kdOOOOOOOOOOOk..", "kdkk.kdk..kddk..", ".k....k....kk..."],
+    seal_swim: ["..qkfkk...", "..kddkdk..", "..kddddPk.", "eewkdddkwe", ".eeeeeeee."],
+    tiger: [".kk..kk.......q.....", "kuukkuuk..q.......h.", "kuuuuuuk....h.......", "kuxuuxukkkkkkkkkkk..", "kuuuuuuuxuuxuuxuuk..", "kwwpwwuuxuuxuuxuukk.", ".kwwwwuuuuuuuuuuuuxu", "..kkkuuxuuxuuxuuuuk.", "....kuukkkkkkkkuuk..", "....kuk.......kuk...", "....kuk.......kuk...", "....kkk.......kkk..."],
+    tiger_baby: [".kk..kk..q...", "kuukkuuk...h.", "kuxuuxukkkkk.", "kwwpwwuxuxukk", ".kwwwwuuuuuk.", "..kkukkkkkuk.", "...kuk...kuk.", "...kkk...kkk."],
+    tiger_sleep: [".kk..kk.......h.....", "kuukkuuk..q.......q.", "kuuuuuuk............", "kkkuukkkkkkkkkkkkk..", "kuuuuuuuxuuxuuxuuk..", "kwwpwwuuxuuxuuxuukk.", ".kwwwwuuuuuuuuuuuuxu", "..kkkkkkkkkkkkkkkkk."],
+    zebra: ["...q..................", "...kh.................", "....q.................", "....kh................", "....kqk...............", "...kw2wk..............", "...kwww3k.............", "..kwww4w4k............", ".kwkwww5w5k...........", "kwwkwwww6w6k..........", ".kppwwwww1wkkk.kk.kk..", "kpppwkkkkww2wwwwwwwwk.", ".kkkk...kwwwwwwwwwwwk.", "........kwwwwwwwwwwwk.", "........kwwwwwwwwwwwk.", "........kwwwwwwwwwww6k", ".........kwwkk.kkwww1k", "..........kwk....kwkk.", ".........kwwk...kwwk..", ".........kqqk...kqqk..", "..........kk.....kk..."],
+    zebra_baby: ["..q..........", "...h.........", "..kqk........", ".kwwwk.......", "kwkww3k......", "kwkwww4kkkkk.", ".kpp5ww5ww5wk", "..kk.kw6ww6wk", ".....kwwkkwwk", ".....kwk..kwk", ".....kwk..kwk", ".....kqk..kqk", "......k....k."],
+    zebra_graze: ["h......k..............", ".q....kwkkk.kk.kk.kk..", "..h..kw33333wwwwwwwwk.", "...q.kkw4ww4wwwwwwwwk.", "...kkww5wwwwwwwwwwwwk.", ".kkwkw6wwwwwwwwwwwwwk.", "kwwwwwww1ww1wwwwwwww1k", "kpppwwkk.kwwkk.kkwww2k", "kpppkk....kwk....kwkk.", ".kkk.....kwwk...kwwk..", ".........kqqk...kqqk..", "..........kk.....kk..."],
+    zebra_sleep: ["...q..................", "...kh.................", "....q.................", "....kh................", "....kqk...............", "...kw2wk..............", "...kwww3k.............", "..kwww4w4k............", ".kkkwww5w5k...........", "kwwwwwww6w6k..........", ".kppwwwww1wkkk.kk.kk..", "kpppwkkkkww2wwwwwwwwk.", ".kkkk...kwwwwwwwwwwwk.", "........kwwwwwwwwwwwk.", "........kwwwwwwwwwwwk.", "........kwwwwwwwwwww6k", ".........kwwkk.kkwww1k", "..........kwk....kwkk.", ".........kwwk...kwwk..", ".........kqqk...kqqk..", "..........kk.....kk..."]
+};
+/* zu welchem Tier gehört ein Bild? (owl_fly, owl_baby, lioness …) */
+const SKIN_OWNER = name => {
+  if (name.startsWith("lioness")) return "lion";
+  for (const id in SKINS) if (name === id || name.startsWith(id + "_")) return id;
+  return null;
+};
+const SKIN_PAT = {
+  spots: (ch, x, y) => "Gg".includes(ch) && (x * 5 + y * 3) % 7 === 0 ? "#3f4450" : null,
+  speckle: (ch, x, y) => "nN".includes(ch) && (x + 2 * y) % 5 === 0 ? "#3a3f4a" : null,
+  fur: (ch, x, y) => ch === "G" && (x + y) % 3 === 0 ? "#6b3519" : null,
+  neck: (ch, x, y, r) => ch === "w" && y <= 6 && (r[x - 1] === "D" || r[x + 1] === "D") ? "#ffd25a" : null,
+  quagga: (ch, x, y, r, w, sk) => ch === "k" && "wD".includes(r[x - 1] || ".") && "wD".includes(r[x + 1] || ".") && x > w * 0.55 ? sk.map.w : null
+};
+
+/* Drachenfeuer (statt Wasserspritzer beim Trompeten) */
+Object.assign(SPR, { dflame: ["....o.y...", "..o..r..y.", ".r.y...o..", "o.......r.", ".y.......o", "r........y", "..........", "o........."] });
+/* Eulenküken im Flug (fliegt der Mutter hinterher) */
+Object.assign(SPR, { owl_baby_fly: ["k...kkkk...k", "kk.kswwsk.kk", "ksskwkkwkssk", ".kssssyssssk", "..kssccssk..", "...kkkkkk..."] });
+/* Weitere Spielzeuge (je Tier drei, eins kommt zufällig) */
+Object.assign(SPR, {
+  snowball: [".kkkk.", "kwwwwk", "kwwwgk", "kwwggk", "kgggGk", ".kkkk."],
+  duck: ["..kkk...", ".kyyyk..", ".kykyktt", "kkyyyyk.", "kyyyyyyk", ".kkkkkk."],
+  swimring: ["..kkkk..", ".krrwwk.", "kwk..krk", ".kwwrrk.", "..kkkk.."],
+  rfish: ["..kkkk.k", ".ktktttk", ".kttttkk", "..kkkk.k"],
+  shuttle: ["kw.wk", "kwwwk", ".kwk.", ".kwk.", ".krk.", "..k.."],
+  pinecone: ["..L..", ".kNk.", "kNnNk", "knNnk", "kNnNk", ".kkk."],
+  bigball: ["..kkkk..", ".krryyk.", "krrryyyk", "krrwwyyk", "kEEwwLLk", "kEEELLLk", ".kEELLk.", "..kkkk.."],
+  tyre: ["..kkkk..", ".kDDDDk.", "kDDkkDDk", "kDk..kDk", "kDk..kDk", "kDDkkDDk", ".kDDDDk.", "..kkkk.."],
+  rope: [".kk....kk.", "kNnkkkknNk", "knNnNnNnNk", ".kk....kk."],
+  hayball: ["..kkk..", ".kyYyk.", "kyYyYyk", "kYyNyYk", "kyYyYyk", ".kYyYk.", "..kkk.."],
+  box: ["kNk....kNk", ".kNk..kNk.", "kkkkkkkkkk", "kNNNNNNNNk", "kNnNNNNnNk", "kNNNNNNNNk", "kNNNNNNNNk", "kkkkkkkkkk"],
+  coconut: [".kkkk.", "kbbnbk", "kbnbbk", "kbbbnk", "knbbbk", ".kkkk."],
+  branch: ["..LL.LL..", ".LlLLlLL.", "LLlLnLlLL", ".LLnLLL..", "...n.....", "..n......", ".n......."],
+  hangball: ["..k..", "..k..", "..k..", "..k..", ".kkk.", "krrwk", "krrrk", "krrrk", ".kkk."]
+});
 /* Weihnachts- und Winterdeko */
 Object.assign(SPR, {
   snowman: [".....kkk.....", ".....kHk.....", ".....kHk.....", "....kkkkk....", "....kwwwk....", "...kwkwkwk...", "...kwwowwk...", "...kSSSSSk...", "n.kwwwwSwwk.n", ".nkwwkwSwwkn.", "..kwwwwwwwk..", ".kwwwwkwwwwk.", ".kwwwwwwwwwk.", "..kkkkkkkkk.."],
@@ -4013,6 +4166,12 @@ const PLAYS = {
   ]
 };
 
+/* Je Tier drei Spielzeuge: das erste ist das bisherige (TOYS/PLAYS), zwei weitere kommen hier dazu.
+   Beim Erspielen kommt eins davon zufällig (nicht zweimal hintereinander dasselbe). */
+const TOY_MORE = {"penguin": [{"en": "snowball", "name": "Schneeball", "sprite": "snowball", "rest": [38, 31], "fun": "Push, push – what a big snowball!", "play": [{"f": "penguin", "a": [12, 21], "t": 0.5, "fx": {"f": "snowball", "a": [30, 44], "b": [26, 30]}}, {"f": "penguin", "a": [12, 21], "b": [18, 22], "t": 0.6, "flip": true, "fx": {"f": "snowball", "a": [26, 30]}}, {"f": "penguin", "a": [18, 22], "b": [28, 22], "t": 1.0, "flip": true, "fx": {"f": "snowball", "a": [26, 30], "b": [38, 31]}}, {"f": "penguin", "a": [28, 22], "b": [28, 19], "t": 0.2, "flip": true, "fx": {"f": "snowball", "a": [38, 31]}}, {"f": "penguin", "a": [28, 19], "b": [28, 22], "t": 0.2, "flip": true, "fx": [{"f": "snowball", "a": [38, 31]}, {"f": "heart", "a": [31, 18], "b": [31, 10]}]}, {"f": "penguin", "a": [28, 22], "b": [28, 19], "t": 0.2, "flip": true, "fx": {"f": "snowball", "a": [38, 31]}}, {"f": "penguin", "a": [28, 19], "b": [28, 22], "t": 0.2, "flip": true, "fx": {"f": "snowball", "a": [38, 31]}}, {"f": "penguin", "a": [28, 22], "b": [14, 21], "t": 1.0, "fx": {"f": "snowball", "a": [38, 31]}}]}, {"en": "rubber duck", "name": "Quietsche-Ente", "sprite": "duck", "rest": [50, 14], "fun": "Quack quack! A new friend in the pool!", "play": [{"f": "penguin", "a": [12, 21], "t": 0.5, "fx": {"f": "duck", "a": [30, 44], "b": [46, 12]}}, {"f": "penguin", "a": [12, 21], "b": [28, 15], "t": 1.0, "flip": true, "fx": {"f": "duck", "a": [46, 12]}}, {"f": "ripple", "a": [38, 15], "t": 0.3, "fx": {"f": "duck", "a": [46, 12]}}, {"f": "penguin_swim", "a": [38, 11], "b": [42, 12], "t": 0.6, "flip": true, "fx": {"f": "duck", "a": [46, 12]}}, {"f": "penguin_swim", "a": [42, 12], "b": [46, 13], "t": 0.8, "flip": true, "fx": [{"f": "duck", "a": [46, 12], "b": [50, 13]}, {"f": "heart", "a": [46, 8], "b": [46, 1]}]}, {"f": "penguin_swim", "a": [46, 13], "b": [40, 11], "t": 0.8, "fx": {"f": "duck", "a": [50, 13], "b": [50, 14]}}, {"f": "penguin_swim", "a": [40, 11], "b": [46, 13], "t": 0.8, "flip": true, "fx": {"f": "duck", "a": [50, 14]}}]}], "seal": [{"en": "swim ring", "name": "Schwimmring", "sprite": "swimring", "rest": [44, 18], "fun": "Look! The ring is on my nose!", "play": [{"f": "seal", "a": [8, 28], "t": 0.6, "fx": {"f": "swimring", "a": [34, 44], "b": [32, 16]}}, {"f": "ripple", "a": [14, 20], "t": 0.3, "fx": {"f": "swimring", "a": [32, 16]}}, {"f": "seal_swim", "a": [14, 17], "b": [24, 17], "t": 0.8, "fx": {"f": "swimring", "a": [32, 16]}}, {"f": "seal_swim", "a": [24, 17], "t": 0.4, "fx": {"f": "swimring", "a": [32, 16], "b": [30, 11]}}, {"f": "seal_swim", "a": [24, 17], "b": [36, 17], "t": 1.0, "fx": {"f": "swimring", "a": [30, 11], "b": [42, 11]}}, {"f": "seal_swim", "a": [36, 17], "b": [36, 14], "t": 0.25, "fx": {"f": "swimring", "a": [42, 11], "b": [42, 6]}}, {"f": "seal_swim", "a": [36, 14], "b": [36, 17], "t": 0.25, "fx": [{"f": "swimring", "a": [42, 6], "b": [42, 11]}, {"f": "heart", "a": [38, 10], "b": [38, 2]}]}, {"f": "seal_swim", "a": [36, 17], "t": 0.6, "fx": {"f": "swimring", "a": [42, 11], "b": [44, 18]}}]}, {"en": "rubber fish", "name": "Gummifisch", "sprite": "rfish", "rest": [44, 33], "fun": "Jump and catch – I got the fish!", "play": [{"f": "seal", "a": [8, 28], "t": 0.6, "fx": {"f": "rfish", "a": [34, 44], "b": [30, 16]}}, {"f": "ripple", "a": [14, 20], "t": 0.3, "fx": {"f": "rfish", "a": [30, 16]}}, {"f": "seal_swim", "a": [14, 17], "b": [26, 17], "t": 0.7, "fx": {"f": "rfish", "a": [30, 16]}}, {"f": "seal_swim", "a": [26, 17], "b": [30, 9], "t": 0.35, "fx": {"f": "rfish", "a": [30, 16], "b": [34, 5]}}, {"f": "seal_swim", "a": [30, 9], "b": [34, 17], "t": 0.35, "fx": {"f": "rfish", "a": [34, 5], "b": [38, 2]}}, {"f": "ripple", "a": [36, 20], "t": 0.3, "fx": {"f": "rfish", "a": [38, 2], "b": [44, 33]}}, {"f": "seal_swim", "a": [34, 17], "b": [22, 17], "t": 0.9, "flip": true, "fx": [{"f": "rfish", "a": [44, 33]}, {"f": "heart", "a": [26, 12], "b": [26, 4]}]}]}], "owl": [{"en": "shuttlecock", "name": "Federball", "sprite": "shuttle", "rest": [44, 33], "fun": "Whoosh! Caught it in the air!", "play": [{"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "shuttle", "a": [64, 2], "b": [44, 9]}}, {"f": "owl_fly", "a": [16, 5], "b": [34, 8], "t": 0.6, "fx": {"f": "shuttle", "a": [44, 9], "b": [42, 12]}}, {"f": "owl_fly", "a": [34, 8], "b": [16, 5], "t": 0.7, "fx": {"f": "shuttle", "a": [42, 12], "b": [24, 9]}}, {"f": "owl", "a": [20, 7], "t": 0.8, "fx": [{"f": "shuttle", "a": [24, 9]}, {"f": "heart", "a": [22, 4], "b": [22, -3]}]}, {"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "shuttle", "a": [24, 9], "b": [44, 33]}}, {"f": "owl", "a": [20, 7], "t": 0.5, "fx": {"f": "shuttle", "a": [44, 33]}}]}, {"en": "pine cone", "name": "Tannenzapfen", "sprite": "pinecone", "rest": [30, 32], "fun": "Pounce! Got the pine cone!", "play": [{"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "pinecone", "a": [4, 44], "b": [14, 32]}}, {"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "pinecone", "a": [14, 32], "b": [30, 32]}}, {"f": "owl_fly", "a": [16, 5], "b": [25, 21], "t": 0.6, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl", "a": [26, 21], "b": [26, 18], "t": 0.2, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl", "a": [26, 18], "b": [26, 21], "t": 0.2, "fx": [{"f": "pinecone", "a": [30, 32]}, {"f": "heart", "a": [27, 16], "b": [27, 8]}]}, {"f": "owl", "a": [26, 21], "t": 0.6, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl_fly", "a": [24, 18], "b": [16, 5], "t": 0.7, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl", "a": [20, 7], "t": 0.5, "fx": {"f": "pinecone", "a": [30, 32]}}]}], "elephant": [{"en": "big ball", "name": "Riesenball", "sprite": "bigball", "rest": [50, 22], "fun": "Toot! Kick and roll!", "play": [{"f": "elephant", "a": [25, 20], "t": 0.5, "fx": {"f": "bigball", "a": [30, 44], "b": [44, 28]}}, {"f": "elephant", "a": [25, 20], "b": [30, 20], "t": 0.8, "flip": true, "fx": {"f": "bigball", "a": [44, 28]}}, {"f": "elephant", "a": [30, 20], "t": 0.4, "flip": true, "fx": {"f": "bigball", "a": [44, 28], "b": [52, 22]}}, {"f": "elephant_trumpet", "a": [30, 15], "t": 1.4, "flip": true, "sound": "trumpet", "fx": [{"f": "bigball", "a": [52, 22], "b": [50, 22]}, {"f": "note", "a": [50, 10], "b": [54, 0]}, {"f": "note", "id": "note2", "a": [46, 12], "b": [48, 1]}]}, {"f": "elephant", "a": [30, 20], "b": [25, 20], "t": 0.8, "fx": {"f": "bigball", "a": [50, 22]}}]}, {"en": "tyre", "name": "Autoreifen", "sprite": "tyre", "rest": [8, 31], "fun": "Up and down – that's fun!", "play": [{"f": "elephant", "a": [25, 20], "t": 0.6, "fx": {"f": "tyre", "a": [30, 44], "b": [12, 30]}}, {"f": "elephant", "a": [25, 20], "b": [16, 20], "t": 1.0, "fx": {"f": "tyre", "a": [12, 30]}}, {"f": "elephant", "a": [16, 20], "t": 0.4, "fx": {"f": "tyre", "a": [12, 30], "b": [9, 20]}}, {"f": "elephant_trumpet", "a": [16, 15], "t": 1.4, "sound": "trumpet", "fx": [{"f": "tyre", "a": [9, 20], "b": [9, 16]}, {"f": "note", "a": [10, 8], "b": [6, 0]}]}, {"f": "elephant", "a": [16, 20], "t": 0.5, "fx": [{"f": "tyre", "a": [9, 16], "b": [8, 31]}, {"f": "heart", "a": [20, 16], "b": [20, 8]}]}, {"f": "elephant", "a": [16, 20], "t": 0.5, "fx": {"f": "tyre", "a": [8, 31]}}]}], "zebra": [{"en": "rope toy", "name": "Spielseil", "sprite": "rope", "rest": [44, 32], "fun": "Shake, shake – what a cool rope!", "play": [{"f": "zebra", "a": [24, 19], "t": 0.5, "fx": {"f": "rope", "a": [30, 44], "b": [44, 30]}}, {"f": "zebra", "a": [24, 19], "b": [32, 20], "t": 0.9, "flip": true, "fx": {"f": "rope", "a": [44, 30]}}, {"f": "zebra", "a": [32, 20], "b": [32, 20], "t": 0.18, "flip": true, "rot": [0, 6], "fx": {"f": "rope", "a": [44, 30], "b": [45, 27]}}, {"f": "zebra", "a": [32, 20], "t": 0.18, "flip": true, "rot": [6, -6], "fx": {"f": "rope", "a": [45, 27], "b": [44, 29]}}, {"f": "zebra", "a": [32, 20], "t": 0.18, "flip": true, "rot": [-6, 6], "fx": {"f": "rope", "a": [44, 29], "b": [45, 27]}}, {"f": "zebra", "a": [32, 20], "t": 0.18, "flip": true, "rot": [6, 0], "fx": {"f": "rope", "a": [45, 27], "b": [44, 32]}}, {"f": "zebra", "a": [32, 20], "t": 0.5, "flip": true, "fx": [{"f": "rope", "a": [44, 32]}, {"f": "heart", "a": [38, 16], "b": [38, 8]}]}, {"f": "zebra", "a": [32, 20], "b": [24, 19], "t": 0.8, "fx": {"f": "rope", "a": [44, 32]}}]}, {"en": "hay ball", "name": "Heuball", "sprite": "hayball", "rest": [16, 31], "fun": "Kick! The hay ball rolls and rolls!", "play": [{"f": "zebra", "a": [24, 19], "t": 0.5, "fx": {"f": "hayball", "a": [30, 44], "b": [14, 30]}}, {"f": "zebra", "a": [24, 19], "b": [18, 21], "t": 0.6, "fx": {"f": "hayball", "a": [14, 30]}}, {"f": "zebra", "a": [18, 21], "b": [18, 19], "t": 0.2, "rot": [0, -12], "fx": {"f": "hayball", "a": [14, 30], "b": [6, 31]}}, {"f": "zebra", "a": [18, 19], "b": [18, 21], "t": 0.2, "rot": [-12, 0], "fx": {"f": "hayball", "a": [6, 31]}}, {"f": "zebra", "a": [18, 21], "b": [10, 21], "t": 0.6, "fx": {"f": "hayball", "a": [6, 31]}}, {"f": "zebra", "a": [10, 21], "b": [10, 19], "t": 0.2, "flip": true, "rot": [0, 12], "fx": {"f": "hayball", "a": [6, 31], "b": [16, 31]}}, {"f": "zebra", "a": [10, 19], "b": [10, 21], "t": 0.2, "flip": true, "rot": [12, 0], "fx": [{"f": "hayball", "a": [16, 31]}, {"f": "heart", "a": [16, 16], "b": [16, 8]}]}, {"f": "zebra", "a": [10, 21], "b": [24, 19], "t": 0.9, "flip": true, "fx": {"f": "hayball", "a": [16, 31]}}]}], "tiger": [{"en": "cardboard box", "name": "Pappkarton", "sprite": "box", "rest": [44, 28], "fun": "Hide and seek! I'm in the box!", "play": [{"f": "tiger", "a": [18, 21], "t": 0.5, "fx": {"f": "box", "a": [34, 44], "b": [44, 28]}}, {"f": "tiger", "a": [18, 21], "b": [32, 21], "t": 0.8, "flip": true, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [32, 21], "b": [38, 14], "t": 0.25, "flip": true, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [38, 14], "b": [41, 22], "t": 0.25, "flip": true, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [41, 22], "t": 1.0, "flip": true, "fx": [{"f": "box", "a": [44, 28]}, {"f": "heart", "a": [46, 18], "b": [46, 10]}]}, {"f": "tiger", "a": [41, 22], "b": [36, 16], "t": 0.25, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [36, 16], "b": [18, 21], "t": 0.9, "fx": {"f": "box", "a": [44, 28]}}]}, {"en": "coconut", "name": "Kokosnuss", "sprite": "coconut", "rest": [46, 32], "fun": "Bat, bat – the coconut rolls!", "play": [{"f": "tiger", "a": [18, 21], "t": 0.5, "fx": {"f": "coconut", "a": [34, 44], "b": [20, 31]}}, {"f": "tiger", "a": [18, 21], "b": [14, 23], "t": 0.4, "fx": {"f": "coconut", "a": [20, 31], "b": [36, 31]}}, {"f": "tiger", "a": [14, 23], "b": [30, 23], "t": 0.7, "flip": true, "fx": {"f": "coconut", "a": [36, 31], "b": [46, 32]}}, {"f": "tiger", "a": [30, 23], "b": [36, 22], "t": 0.4, "flip": true, "fx": {"f": "coconut", "a": [46, 32]}}, {"f": "tiger", "a": [36, 22], "b": [36, 19], "t": 0.2, "flip": true, "fx": {"f": "coconut", "a": [46, 32]}}, {"f": "tiger", "a": [36, 19], "b": [36, 22], "t": 0.2, "flip": true, "fx": [{"f": "coconut", "a": [46, 32]}, {"f": "heart", "a": [42, 18], "b": [42, 10]}]}, {"f": "tiger", "a": [36, 22], "b": [18, 21], "t": 0.9, "fx": {"f": "coconut", "a": [46, 32]}}]}], "giraffe": [{"en": "leafy branch", "name": "Blätterzweig", "sprite": "branch", "fun": "Munch, munch – fresh leaves!", "play": [{"f": "giraffe", "a": [18, 12], "b": [32, 8], "t": 1.0, "flip": true}, {"f": "giraffe", "a": [32, 8], "t": 0.6, "flip": true, "fx": {"f": "branch", "a": [54, -8], "b": [42, 4]}}, {"f": "giraffe", "a": [32, 7], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 4]}}, {"f": "giraffe", "a": [32, 5], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 4]}}, {"f": "giraffe", "a": [32, 7], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 5]}}, {"f": "giraffe", "a": [32, 5], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 5]}}, {"f": "giraffe", "a": [32, 8], "t": 0.5, "flip": true, "fx": {"f": "heart", "a": [40, 4], "b": [40, -4]}}, {"f": "giraffe", "a": [32, 8], "b": [18, 12], "t": 1.0}]}, {"en": "hanging ball", "name": "Hängeball", "sprite": "hangball", "fun": "Bonk! The ball swings back and forth!", "play": [{"f": "giraffe", "a": [18, 12], "b": [30, 8], "t": 1.0, "flip": true, "fx": {"f": "hangball", "a": [42, -10], "b": [42, 0]}}, {"f": "giraffe", "a": [30, 8], "t": 0.4, "flip": true, "fx": {"f": "hangball", "a": [42, 0]}}, {"f": "giraffe", "a": [30, 5], "t": 0.2, "flip": true, "fx": {"f": "hangball", "a": [42, 0], "b": [46, -1]}}, {"f": "giraffe", "a": [30, 8], "t": 0.3, "flip": true, "fx": {"f": "hangball", "a": [46, -1], "b": [40, 0]}}, {"f": "giraffe", "a": [30, 8], "t": 0.3, "flip": true, "fx": {"f": "hangball", "a": [40, 0], "b": [45, -1]}}, {"f": "giraffe", "a": [30, 5], "t": 0.2, "flip": true, "fx": {"f": "hangball", "a": [45, -1], "b": [47, -2]}}, {"f": "giraffe", "a": [30, 8], "t": 0.3, "flip": true, "fx": {"f": "hangball", "a": [47, -2], "b": [40, 0]}}, {"f": "giraffe", "a": [30, 8], "t": 0.6, "flip": true, "fx": [{"f": "hangball", "a": [40, 0], "b": [42, 0]}, {"f": "heart", "a": [38, 4], "b": [38, -4]}]}, {"f": "giraffe", "a": [30, 8], "b": [18, 12], "t": 1.0, "fx": {"f": "hangball", "a": [42, 0], "b": [42, -12]}}]}], "lion": [{"en": "pumpkin", "name": "Kürbis", "sprite": "pumpkin", "rest": [4, 30], "fun": "Roar! What a big pumpkin!", "play": [{"f": "lion", "a": [26, 22], "t": 0.5, "fx": {"f": "pumpkin", "a": [30, 44], "b": [8, 30]}}, {"f": "lion", "a": [26, 22], "b": [18, 22], "t": 0.8, "fx": {"f": "pumpkin", "a": [8, 30]}}, {"f": "lion", "a": [18, 22], "b": [18, 20], "t": 0.2, "rot": [0, -8], "fx": {"f": "pumpkin", "a": [8, 30]}}, {"f": "lion", "a": [18, 20], "b": [18, 22], "t": 0.2, "rot": [-8, 0], "fx": {"f": "pumpkin", "a": [8, 30], "b": [6, 30]}}, {"f": "lion", "a": [18, 22], "b": [18, 20], "t": 0.2, "rot": [0, -8], "fx": {"f": "pumpkin", "a": [6, 30]}}, {"f": "lion", "a": [18, 20], "b": [18, 22], "t": 0.2, "rot": [-8, 0], "fx": {"f": "pumpkin", "a": [6, 30], "b": [4, 30]}}, {"f": "lion_roar", "a": [18, 22], "t": 0.9, "sound": "roar", "fx": {"f": "pumpkin", "a": [4, 30]}}, {"f": "lion", "a": [18, 22], "b": [26, 22], "t": 0.8, "flip": true, "fx": [{"f": "pumpkin", "a": [4, 30]}, {"f": "heart", "a": [22, 18], "b": [22, 10]}]}]}, {"en": "big ball", "name": "großer Ball", "sprite": "bigball", "rest": [20, 31], "fun": "Chase and catch – what a game!", "play": [{"f": "lion", "a": [26, 22], "t": 0.5, "fx": {"f": "bigball", "a": [40, 44], "b": [24, 30]}}, {"f": "lion", "a": [26, 22], "b": [18, 24], "t": 0.5, "fx": {"f": "bigball", "a": [24, 30], "b": [8, 30]}}, {"f": "lion", "a": [18, 24], "b": [10, 22], "t": 0.5, "fx": {"f": "bigball", "a": [8, 30], "b": [14, 25]}}, {"f": "lion", "a": [10, 22], "t": 0.3, "fx": {"f": "bigball", "a": [14, 25], "b": [20, 31]}}, {"f": "lion_roar", "a": [10, 22], "t": 0.9, "flip": true, "sound": "roar", "fx": {"f": "bigball", "a": [20, 31]}}, {"f": "lion", "a": [10, 22], "b": [26, 22], "t": 1.0, "flip": true, "fx": [{"f": "bigball", "a": [20, 31]}, {"f": "heart", "a": [20, 18], "b": [20, 10]}]}]}]};
+const TOY_SETS = {};
+Object.keys(TOYS).forEach(id => { TOY_SETS[id] = [Object.assign({ play: PLAYS[id] }, TOYS[id])].concat(TOY_MORE[id] || []); });
+
 /* Erzeugt aus einer Routine CSS-Animationen (pro Bild eine Spur) */
 const Routine = {
   done: {},
@@ -4066,7 +4225,8 @@ const Routine = {
       wrap.className = "actor " + cls;
       wrap.style.width = (100 * s.w / 64) + "%";
       if (opts.delay) wrap.style.animationDelay = (-r.T * opts.delay).toFixed(2) + "s";
-      const c = Pix.icon(f); c.className = "px-frame" + (ANIMALS.some(a => a.id === f) || f === "lioness" ? " step" : "") + (opts.frameClass ? " " + opts.frameClass : "");
+      const c = Pix.icon(f); c.className = "px-frame f-" + f + (ANIMALS.some(a => a.id === f) || f === "lioness" ? " step" : "") + (opts.frameClass ? " " + opts.frameClass : "");
+      const pad = Pix.padOf(f); if (pad) c.style.marginTop = (-100 * pad / s.w).toFixed(3) + "%";   // Horn/Flügel ragen nach oben heraus
       wrap.appendChild(c); el.appendChild(wrap);
       if (!first) first = wrap;
     });
@@ -4113,6 +4273,9 @@ const REVIEW_XP = {
             { correct: 2, retry: 1, lesson: 0, combo: 0, label: "2 XP pro Antwort", en: "2 XP per answer" } ],
   old:    [ { correct: 2, retry: 1, lesson: 0, combo: 0, label: "2 XP pro Antwort", en: "2 XP per answer" } ]
 };
+/* Jedes fertige Päckchen bringt beim Wiederholen alle 3 Tage einmal volle XP (wie beim Lernen).
+   Dazwischen gilt die Staffel oben. So können Kinder, die schon bis zur aktuellen Buchseite gelernt haben, weiter gut Punkte sammeln. */
+const PACK_FULL = { DAYS: 3, xp: { correct: 10, retry: 5, lesson: 50, combo: 5, label: "volle XP", en: "full XP" } };
 const ZOO = { MAX_PACKS_DAY: 3, COMFORT_TASKS: 3, HOLIDAY_DAYS: 7, TOY_TASKS: 3, HAPPY_BONUS: 5, POWER_BONUS: 10, START_ANIMALS: 2, CLEAN_TASKS: 4, EVENT_TASKS: 6, EVENT_BONUS: 5, EVENT_CHANCE: 0.5, EVENT_MIN_WORDS: 6 };
 
 /* Pokale: jeder nur einmal. test(z) bekommt die App */
@@ -4196,6 +4359,7 @@ const App = {
   get A() { return Store.data.app; },
 
   init() {
+    Pix.skinOf = name => { const id = SKIN_OWNER(name); if (!id) return null; const f = this.formOf(id); return f === "fable" ? "fable:" + id : f === "skin" ? id : null; };
     Engine.init({ storageKey: APP_CHANNEL === "public" ? "mios-zoo-v1" : "zoo-vokabeln-v1", onXP: n => {
       const A = this.A, t = U.today();
       A.wallet += n; A.xpDays = A.xpDays || {}; A.xpDays[t] = (A.xpDays[t] || 0) + n;
@@ -4360,8 +4524,8 @@ const App = {
     v.frames.forEach((f, k) => el.appendChild(Pix.elVar(f, v.map, v.outline, cls + " flick f" + k, pos[0], pos[1], W, H)));
   },
   /* Der Tiger spielt im Dezember mit dem rot-weißen Wollknäuel statt mit dem normalen */
-  xmasToy(id) { return id === "tiger" && this.hasDeco("special", "tiger") && this.seasonDecos().some(d => d.id === "special"); },
-  xmasBrush(id) { return id === "zebra" && this.hasDeco("cane", "zebra") && this.seasonDecos().some(d => d.id === "cane"); },
+  xmasToy(id) { return id === "tiger" && this.toy(id).sprite === "yarn" && this.hasDeco("special", "tiger") && this.seasonDecos().some(d => d.id === "special"); },
+  xmasBrush(id) { return id === "zebra" && this.toy(id).sprite === "brush" && this.hasDeco("cane", "zebra") && this.seasonDecos().some(d => d.id === "cane"); },
   paintSpecial(el, a) {
     const x = XSPECIAL[a.id]; if (!x) return;
     if (x.toy) return;                                                  // das Knäuel kommt nur mit dem Spielzeug (wenn es heute erspielt ist)
@@ -4553,6 +4717,13 @@ const App = {
   heart1(id) { const ev = this.A.event; return this.hunger(id) === 0 && this.dirt(id) === 0 && !(ev && ev.animal === id); },
   heart2(id) { return this.heart1(id) && this.A.animals[id].toy === U.today(); },
   played(id) { return this.A.animals[id].toy === U.today(); },
+  /* das Spielzeug, das zuletzt erspielt wurde (für heute) */
+  toy(id) { const set = TOY_SETS[id], k = (this.A.animals[id] && this.A.animals[id].toyKind) | 0; return set[k] || set[0]; },
+  pickToy(id) {
+    const set = TOY_SETS[id], last = (this.A.animals[id].toyKind) | 0;
+    const choices = set.map((x, i) => i).filter(i => set.length < 2 || i !== last);
+    this.A.animals[id].toyKind = choices[Math.floor(Math.random() * choices.length)];
+  },
   zooLevel() {
     const ids = this.A.unlocked;
     if (!ids.length) return 0;
@@ -4610,7 +4781,7 @@ const App = {
     if (dirty) return { mood: "idle", en: "Time to clean up!", de: `Das ${this.animal(dirty).geh}-Gehege ist schmutzig. Beim Putzen wiederholst du Wörter.` };
     const noToy = A.unlocked.filter(id => !this.played(id));
     if (noToy.length) { const a = this.animal(noToy[0]);
-      return { mood: "cheer", en: "Happy zoo! Go for power?", de: `Alle Tiere sind glücklich ❤️. Erspiel am Gehege jedem Tier sein Spielzeug für den Power-Zoo 💖 – zum Beispiel ${TOYS[a.id].name} für ${a.fuer}.` }; }
+      return { mood: "cheer", en: "Happy zoo! Go for power?", de: `Alle Tiere sind glücklich ❤️. Erspiel am Gehege jedem Tier sein Spielzeug für den Power-Zoo 💖 – zum Beispiel ein Spielzeug für ${a.fuer}.` }; }
     return { mood: "party", en: "POWER ZOO!", de: Plan.nextPack(A.setId) ? "Im Shop warten neue Wörter auf dich." : "Super gemacht! Schau morgen wieder vorbei." };
   },
 
@@ -4670,7 +4841,6 @@ const App = {
   zooView() {
     const h = this.hint();
     return `${this.header()}
-      ${TEST_MODE ? `<div class="test-banner">🧪 Testversion mit Testwörtern</div>` : ""}
       <div class="hero"><div class="hero-mio">${Mio.svg(h.mood)}</div>
         <div class="bubble"><b>${U.esc(h.en)}</b><br>${U.esc(h.de)}</div></div>
       ${this.invBar()}
@@ -4707,6 +4877,7 @@ const App = {
   scene(el, a, big, opts) {
     opts = opts || {};
     el.innerHTML = "";
+    el.classList.toggle("fable-glitter", false);   // (früher: Wolkenelefant glitzert)
     const cane = a.id === "owl" && this.hasDeco("cane", "owl") && this.seasonDecos().some(d => d.id === "cane");
     const bg = document.createElement("canvas"); bg.className = "bg"; Scene.draw(bg, a, { perch2: a.id === "owl" && this.hasFriend("owl"), look: this.look(), cane }); el.appendChild(bg);
     const evNow = this.A.event && this.A.event.animal === a.id ? EVENTS[this.A.event.type] : null;
@@ -4716,7 +4887,7 @@ const App = {
     const dirt = document.createElement("canvas"); dirt.className = "bg dirt"; Scene.dirt(dirt, a, this.dirt(a.id)); el.appendChild(dirt);
     const hu = this.hunger(a.id);
     const mood = hu >= 2 ? "hungry" : hu === 1 ? "peckish" : "happy";
-    const toy = TOYS[a.id];
+    const toy = this.toy(a.id);
     // Spielzeug, das heute im Gehege liegt (Ball, Wollknäuel, Eisrutsche)
     // die Eisrutsche steht fest im Gehege; Ball und Wollknäuel liegen in der Routine mit drin
     if (toy.fixed && (this.played(a.id) || opts.play)) {
@@ -4739,18 +4910,21 @@ const App = {
       b.appendChild(Pix.icon("sadheart")); el.appendChild(b);
     } else if (opts.play) {
       // einmaliges Spiel mit dem Spielzeug
-      const pl = this.xmasToy(a.id) ? this.swapXmasToy(PLAYS[a.id]) : PLAYS[a.id], pk = "play_" + a.id + (pl !== PLAYS[a.id] ? "_x" : "");
+      const base = this.toy(a.id).play, pl = this.xmasToy(a.id) ? this.swapXmasToy(base) : base, pk = "play_" + a.id + "_" + this.toy(a.id).sprite + (pl !== base ? "_x" : "");
       Routine.mount(el, pk, pl, { once: true, onEnd: opts.onEnd, sound: true });
       this.paintBaby(el, a, pl, pk, mainPos, true);
-      if (friend) Routine.mount(el, a.id + "_friend", this.friendRoutine(a.id), F.delay ? { delay: F.delay } : {});
+      if (friend) { const fire = this.dragonFire(a.id), fr = this.friendRoutine(a.id);
+        Routine.mount(el, a.id + "_friend" + (fire ? "_fire" : ""), fire ? this.fireFx(fr) : fr, F.delay ? { delay: F.delay } : {}); }
     } else if (hu === 0 && ROUTINES[a.id] && !evNow) {
       // satt: das Tier spielt (rutschen, tauchen, fliegen …) – mit Spielzeug auch immer wieder damit
       const withToy = this.played(a.id);
-      const key = withToy ? a.id + "_toy" + (this.xmasToy(a.id) ? "_x" : "") : a.id, segs = withToy ? this.toyRoutine(a.id) : ROUTINES[a.id];
+      let key = withToy ? a.id + "_toy_" + this.toy(a.id).sprite + (this.xmasToy(a.id) ? "_x" : "") : a.id, segs = withToy ? this.toyRoutine(a.id) : ROUTINES[a.id];
+      if (this.dragonFire(a.id)) { segs = this.fireFx(segs); key += "_fire"; }   // der Drache speit Feuer statt Wasser
       Routine.mount(el, key, segs, { sound: true });
       this.paintBaby(el, a, segs, key, mainPos);
       // das zweite Tier macht seine eigene Runde (das Spielzeug gehört beiden)
-      if (friend) Routine.mount(el, a.id + "_friend", this.friendRoutine(a.id), F.delay ? { delay: F.delay } : {});
+      if (friend) { const fire = this.dragonFire(a.id), fr = this.friendRoutine(a.id);
+        Routine.mount(el, a.id + "_friend" + (fire ? "_fire" : ""), fire ? this.fireFx(fr) : fr, F.delay ? { delay: F.delay } : {}); }
     } else {
       // bei zwei Tieren: das schon gefütterte Tier ist froh, das andere wartet noch
       const half = friend && hu > 0 && this.fedToday(a.id) === 1;
@@ -4774,8 +4948,8 @@ const App = {
   },
   /* Tagesroutine + Spiel mit dem Spielzeug (solange es heute da ist) */
   toyRoutine(id) {
-    const toy = TOYS[id], base = ROUTINES[id];
-    const play = PLAYS[id].map(x => Object.assign({}, x));
+    const toy = this.toy(id), base = ROUTINES[id];
+    const play = toy.play.map(x => Object.assign({}, x));
     const lying = toy.rest && !toy.fixed ? { f: toy.sprite, id: "toyrest", a: toy.rest } : null;
     if (lying) {
       // beim Nochmal-Spielen startet das Spielzeug dort, wo es liegt
@@ -4804,6 +4978,8 @@ const App = {
     root.querySelectorAll("[data-gatescene]").forEach(el => this.gateScene(el));
     root.querySelectorAll("[data-babyico]").forEach(el => { if (el.dataset.babyico) el.appendChild(Pix.icon(el.dataset.babyico + "_baby")); });
     root.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = ""; el.appendChild(Pix.icon(el.dataset.icon)); });
+    root.querySelectorAll("[data-skinico]").forEach(el => { el.innerHTML = ""; el.appendChild(Pix.icon(el.dataset.skinico, el.dataset.skinico)); });
+    root.querySelectorAll("[data-fableico]").forEach(el => { el.innerHTML = ""; el.appendChild(Pix.icon(el.dataset.fableico, "fable:" + el.dataset.fableico)); });
     const stall = root.querySelector("canvas.stall"); if (stall) this.drawStall(stall);
   },
 
@@ -4833,15 +5009,31 @@ const App = {
     if (!A.revRounds || A.revRounds.day !== t || !A.revRounds.k) A.revRounds = { day: t, k: {} };
     return A.revRounds.k[this.reviewKey(setId, packIndex)] || 0;
   },
+  /* Tag, an dem das Päckchen zuletzt volle XP gebracht hat (Lernen oder volle Wiederholung) */
+  packFullDay(setId, packIndex) {
+    const k = setId + ":" + packIndex, a = (this.A.packFull || {})[k], b = (this.A.packLearned || {})[k];
+    return Math.max(typeof a === "number" ? a : -1e9, typeof b === "number" ? b : -1e9);
+  },
+  notePackLearned(pi) {
+    const pk = Plan.packs(this.A.setId)[pi];
+    if (!pk || !pk.done) return;
+    const key = this.A.setId + ":" + pi; this.A.packLearned = this.A.packLearned || {};
+    if (this.A.packLearned[key] == null) { this.A.packLearned[key] = U.today(); Store.save(); }
+  },
+  packFullIn(setId, packIndex) { return Math.max(0, this.packFullDay(setId, packIndex) + PACK_FULL.DAYS - U.today()); },
+  packFullNow(setId, packIndex) { return packIndex != null && this.packFullIn(setId, packIndex) === 0; },
   reviewXP(setId, packIndex) {
+    if (this.packFullNow(setId, packIndex)) return PACK_FULL.xp;
     const list = REVIEW_XP[this.reviewRecent(setId) ? "recent" : "old"];
     return list[Math.min(this.reviewRounds(setId, packIndex), list.length - 1)];
   },
   shopPractice(packIndex) {
-    const setId = this.A.setId, xp = this.reviewXP(setId, packIndex);
-    this.A.revRounds.k[this.reviewKey(setId, packIndex)] = this.reviewRounds(setId, packIndex) + 1; Store.save();
+    const setId = this.A.setId, full = this.packFullNow(setId, packIndex), xp = this.reviewXP(setId, packIndex);
+    if (!full) { this.reviewRounds(setId, packIndex); this.A.revRounds.k[this.reviewKey(setId, packIndex)] = this.reviewRounds(setId, packIndex) + 1; Store.save(); }
     const { label, en, ...vals } = xp;
-    this.practice(8, "Great work!", () => {}, vals, null, setId, packIndex);
+    // volle XP: die 3 Tage laufen erst, wenn die Runde fertig ist (abbrechen bringt ohnehin keine XP)
+    const done = full ? () => { (this.A.packFull = this.A.packFull || {})[setId + ":" + packIndex] = U.today(); Store.save(); } : () => {};
+    this.practice(8, "Great work!", done, vals, null, setId, packIndex, done);
   },
 
   /* Übersicht aller Päckchen nach Buchseiten (zum Aufklappen) */
@@ -4851,10 +5043,11 @@ const App = {
     const done = packs.filter(k => k.done).length;
     const setId = this.A.setId;
     return `<details class="pk-list" ${this.pkOpen ? "open" : ""}><summary>📖 Päckchen nach Buchseiten · ${done} von ${packs.length} fertig</summary>
-      ${done ? `<p class="small pk-hint">Fertige Päckchen kannst du wiederholen. Die meisten XP gibt es aber für neue Wörter.</p>` : ""}
+      ${done ? `<p class="small pk-hint">Fertige Päckchen kannst du wiederholen. Jedes Päckchen bringt alle ${PACK_FULL.DAYS} Tage einmal volle XP, dazwischen weniger.</p>` : ""}
       ${packs.map(k => `<div class="pk-row ${k.done ? "done" : k.unlocked ? "open" : "locked"}">
         <span class="pk-ico">${k.done ? "✅" : k.unlocked ? "📦" : "🔒"}</span>
-        <button class="pk-name" data-pkwords="${k.index}">${U.esc(k.label)}${k.learned ? (() => { const av = Math.max(1, Math.round(k.words.reduce((n, w) => n + Plan.wordStage(w), 0) / k.words.length)); return `<small class="pk-sit">${this.pips(av)} meist ${STAGES[av].de}</small>`; })() : ""}${k.done ? `<small class="pk-xp">Heute: ${this.reviewXP(setId, k.index).label}</small>` : ""}</button>
+        <button class="pk-name" data-pkwords="${k.index}">${U.esc(k.label)}${k.learned ? (() => { const av = Math.max(1, Math.round(k.words.reduce((n, w) => n + Plan.wordStage(w), 0) / k.words.length)); return `<small class="pk-sit">${this.pips(av)} meist ${STAGES[av].de}</small>`; })() : ""}${k.done ? (() => { const fi = this.packFullIn(setId, k.index);
+          return fi ? `<small class="pk-xp">Heute: ${this.reviewXP(setId, k.index).label} · volle XP wieder ${fi === 1 ? "morgen" : "in " + fi + " Tagen"}</small>` : `<small class="pk-xp full">⭐ Heute: volle XP</small>`; })() : ""}</button>
         ${k.done ? `<button class="pk-rep" data-reppack="${k.index}">🔁 Nochmal</button>` : `<span class="pk-n">${k.learned}/${k.words.length}</span>`}</div>`).join("")}
     </details>`;
   },
@@ -5002,12 +5195,13 @@ const App = {
             ${has ? `<span class="have">💕</span>` : `<button class="buy" data-buyfriend="${a.id}" ${A.wallet >= this.friendPrice(a.id) ? "" : "disabled"}>⭐ ${this.friendPrice(a.id)}</button>`}</div>`;
         }).join("")}
       </section>
+      ${this.fableCard()}
       ${this.decoCard()}`;
   },
 
   settingsView() {
     const s = Store.data.settings;
-    return `<header class="top"><button class="icon" data-go="zoo" aria-label="Zurück">←</button><div class="brand">Einstellungen <span class="ver">v${APP_VERSION}${APP_CHANNEL === "test" ? " · Testversion" : ""}</span></div></header>
+    return `<header class="top"><button class="icon" data-go="zoo" aria-label="Zurück">←</button><div class="brand">Einstellungen <span class="ver">v${APP_VERSION}</span></div></header>
       <section class="card">
         <div class="toggle-row">Töne <button class="switch ${s.sound ? "on" : ""}" data-toggle="sound" aria-label="Töne"></button></div>
         <div class="toggle-row">Vorlesen <button class="switch ${s.speech ? "on" : ""}" data-toggle="speech" aria-label="Vorlesen"></button></div>
@@ -5062,7 +5256,7 @@ const App = {
       ${sec("Belohnungen – und wo die App bremst", `<p>Ehrlich gesagt: Die App nutzt bewusst Belohnungen, die Kinder motivieren. Dazu gehören Punkte, Jubel mit Konfetti, Lern-Serien, Pokale, Tierbabys und neue Tiere. Solche Belohnungen sprechen das Belohnungssystem im Gehirn an, das auch bei Spielen und sozialen Medien wirkt. Damit das nicht kippt, setzt die App klare Grenzen:</p>
         <ul><li><b>Man kann fertig werden.</b> Jedes Tier wird nur einmal am Tag gefüttert, Spielzeug gibt es einmal am Tag. Ist alles erledigt, sagt Mio: „Super gemacht! Schau morgen wieder vorbei.“</li>
         <li><b>Höchstens 3 neue Päckchen am Tag.</b></li>
-        <li><b>Wiederholen bringt immer weniger Punkte:</b> erst volle, dann halbe, dann nur noch wenige XP. Endloses Spielen lohnt sich nicht.</li>
+        <li><b>Wiederholen bringt immer weniger Punkte:</b> Jedes fertige Päckchen bringt alle 3 Tage einmal volle XP. Wer es dazwischen noch einmal übt, bekommt erst halbe, dann nur noch wenige XP. Endloses Spielen lohnt sich nicht, aber wer schon bis zur aktuellen Buchseite gelernt hat, kann weiter gut Punkte sammeln.</li>
         <li><b>XP gibt es nur für fertige Runden.</b> Wer eine Lerneinheit abbricht, bekommt dafür keine Punkte. So lohnt es sich nicht, immer nur die ersten, leichten Aufgaben zu machen.</li>
         <li><b>Die großen Belohnungen brauchen Geduld.</b> Tierbabys und besondere Tiere gibt es für regelmäßiges Lernen über Wochen und für Wörter, die sicher sitzen. Das lässt sich nicht an einem Tag „durchspielen“.</li>
         <li><b>Keine Strafen:</b> Tiere werden nach einer Pause nur ein bisschen hungrig, nie krank. Nichts geht verloren. In den Ferien passt Mio auf die Tiere auf.</li>
@@ -5148,9 +5342,11 @@ const App = {
         <button class="btn primary big" data-close>OK</button>`); });
     app.querySelectorAll("[data-pickset]").forEach(b => b.onclick = () => { this.A.setId = b.dataset.pickset; Store.save(); this.render(true); });
     app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => Engine.startNew(this.A.setId, +b.dataset.learn, {
-      xp: SHOP_XP, finishTitle: "Great work!", finishExtra: () => this.walletNote(), onClose: res => {
+      xp: SHOP_XP, finishTitle: "Great work!", finishExtra: () => this.walletNote(),
+      onFinish: () => this.notePackLearned(+b.dataset.learn),            // Lerntag sofort merken: ab dann laufen die 3 Tage bis zur nächsten vollen Wiederholung
+      onClose: res => {
         const pi = +b.dataset.learn, pk = Plan.packs(this.A.setId)[pi];
-        if (pk && pk.done) { const key = this.A.setId + ":" + pi; this.A.packLearned = this.A.packLearned || {}; if (this.A.packLearned[key] == null) { this.A.packLearned[key] = U.today(); Store.save(); } }
+        this.notePackLearned(pi);
         if (res.completed && res.mistakes === 0) this.bump("perfect");
         if (res.completed && res.mistakes === 0 && pk && pk.done) this.markPerfect(this.A.setId, pi);
         this.ensureAnimals(); this.view = "shop"; this.render(); } }));
@@ -5161,6 +5357,10 @@ const App = {
     if (pl) pl.ontoggle = () => { this.pkOpen = pl.open; };
     app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(b.dataset.buy, b));
     app.querySelectorAll("[data-buyfriend]").forEach(b => b.onclick = () => this.buyFriend(b.dataset.buyfriend));
+    app.querySelectorAll("[data-buyskin]").forEach(b => b.onclick = () => this.buySkin(b.dataset.buyskin));
+    app.querySelectorAll("[data-skintoggle]").forEach(b => b.onclick = () => { this.toggleSkin(b.dataset.skintoggle); Sound.play("tap"); this.render(true); });
+    app.querySelectorAll("[data-formcycle]").forEach(b => b.onclick = () => { this.toggleSkin(b.dataset.formcycle); Sound.play("tap"); this.render(true); });
+    app.querySelectorAll("[data-buyfable]").forEach(b => b.onclick = () => this.buyFable(b.dataset.buyfable));
     app.querySelectorAll("[data-deco]").forEach(b => b.onclick = () => this.buyDecoDialog(b.dataset.deco));
     app.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => { const k = b.dataset.toggle; Store.data.settings[k] = !Store.data.settings[k]; Store.save(); this.render(true); });
     const ts = app.querySelector("[data-testsay]"); if (ts) ts.onclick = () => Speech.say("Hello! Welcome to the zoo!");
@@ -5236,7 +5436,7 @@ const App = {
     const ico = document.querySelector(`.food-row [data-icon="${food}"]`);
     if (ico) ico.classList.add("pop");
   },
-  practice(n, title, onDone, shopXP, encId, setId, packIndex) {
+  practice(n, title, onDone, shopXP, encId, setId, packIndex, onFinish) {
     // Aufgaben am Gehege erst nach dem ersten fertigen Päckchen (sonst gäbe es nur ein, zwei Wörter immer wieder)
     if (encId && this.donePacks() < 1) {
       document.querySelectorAll(".dialog").forEach(x => x.hidden = true);
@@ -5247,7 +5447,7 @@ const App = {
       return;
     }
     const encXP = encId && this.hasFriend(encId) ? ENC_XP_TWO : ENC_XP_ONE;
-    const opts = { xp: shopXP ? (typeof shopXP === "object" ? shopXP : null) : encXP, finishTitle: title, finishExtra: () => this.walletNote(), onClose: res => {
+    const opts = { xp: shopXP ? (typeof shopXP === "object" ? shopXP : null) : encXP, finishTitle: title, finishExtra: () => this.walletNote(), onFinish, onClose: res => {
       if (res.completed) onDone();
       if (packIndex != null && res.completed && res.mistakes === 0) this.markPerfect(setId, packIndex);
       const m = res.completed ? this.afterMsg : null; this.afterMsg = null;
@@ -5295,6 +5495,8 @@ const App = {
           : this.bbtn("data-clean", `Putzen · ${ZOO.CLEAN_TASKS} Aufgaben`, `Clean · ${ZOO.CLEAN_TASKS} tasks`)
             + (A.jokers > 0 ? this.bbtn("data-joker", `🦊 Mio hilft · Joker (${A.jokers})`, `Mio helps · joker (${A.jokers})`, "joker") : "")}</div>
       <div class="row" data-toyrow></div>
+      ${this.forms(id).length > 1 ? `<div class="row"><div class="row-txt">✨ ${this.bi(`Aussehen: ${this.formName(id, this.formOf(id))}`, `Look: ${this.formEn(id, this.formOf(id))}`)}</div>
+        ${this.forms(id).filter(f => f !== this.formOf(id)).map(f => this.bbtn(`data-setform="${f}"`, `⇄ Zu ${this.formName(id, f)} wechseln`, `Switch to ${this.formEn(id, f)}`, "")).join("")}</div>` : ""}
       ${(() => { const b = BABIES.find(x => x.id === id);
         if (!b) return "";
         if (this.hasBaby(id)) return `<div class="row"><div class="row-txt">🍼 ${this.bi(`Hier wohnt euer ${b.name}.`, `Your ${b.en} lives here.`)}</div></div>`;
@@ -5315,6 +5517,7 @@ const App = {
     if (ts) ts.onclick = () => { d.hidden = true; this.goShop("shop-food"); };
     const td = d.querySelector("[data-todeco]");
     if (td) td.onclick = () => { d.hidden = true; this.goShop("shop-deco"); };
+    d.querySelectorAll("[data-setform]").forEach(b => b.onclick = () => { this.setForm(id, b.dataset.setform); Sound.play("coin"); d.hidden = true; this.render(true); this.openEnc(id); });
     const tf = d.querySelector("[data-tofriend]");
     if (tf) tf.onclick = () => { d.hidden = true; this.goShop("shop-friends"); };
     const jb = d.querySelector("[data-joker]");
@@ -5400,29 +5603,32 @@ const App = {
 
   /* Spielzeug-Zeile im Gehege-Fenster */
   toyRow(a, d) {
-    const A = this.A, id = a.id, toy = TOYS[id], row = d.querySelector("[data-toyrow]");
+    const A = this.A, id = a.id, toy = this.toy(id), set = TOY_SETS[id], row = d.querySelector("[data-toyrow]");
+    const names = set.map(x => x.name), namesTxt = names.slice(0, -1).join(", ") + " oder " + names[names.length - 1];
+    const namesEn = set.map(x => x.en), namesEnTxt = namesEn.slice(0, -1).join(", ") + " or " + namesEn[namesEn.length - 1];
     if (!row) return;
     const hu = this.hunger(id), ev = A.event && A.event.animal === id ? A.event : null;
     const two = this.hasFriend(id);
     row.innerHTML = `<div class="row-txt"><span class="px-wrap"></span> ${this.played(id)
         ? this.bi(`${two ? "Beide " + FRIENDS[id].plural + " haben" : a.der + " hat"} heute schon gespielt 💖`, `${two ? "Both " + a.enPl + " have" : this.enName(a) + " has"} already played today.`)
-        : this.bi(`Spielzeug: ${toy.name}`, `Toy: ${toy.en}`)}</div>
+        : this.bi(`Spielzeug: Überraschung! ${namesTxt}`, `Toy: surprise! ${namesEnTxt}`)}</div>
       ${this.played(id) ? "" : this.sad(id) ? `<p class="small">${this.bi("Erst trösten.", "Comfort first.")}</p>`
         : ev ? `<p class="small">${this.bi(`Zuerst: ${EVENTS[ev.type].action}.`, `First: ${EVENTS[ev.type].enAction.toLowerCase()}.`)}</p>`
         : hu > 0 || this.dirt(id) > 0 ? `<p class="small">${this.bi("Erst füttern und sauber machen, dann spielen.", "First feed and clean, then play.")}</p>`
-        : this.bbtn("data-toy", `🎁 ${toy.name} erspielen · ${ZOO.TOY_TASKS} Aufgaben`, `Win the ${toy.en} · ${ZOO.TOY_TASKS} tasks`)}`;
-    row.querySelector(".px-wrap").appendChild(Pix.icon(toy.sprite));
+        : this.bbtn("data-toy", `🎁 Spielzeug erspielen · ${ZOO.TOY_TASKS} Aufgaben`, `Win a toy · ${ZOO.TOY_TASKS} tasks`)}`;
+    const pw = row.querySelector(".px-wrap");
+    if (this.played(id)) pw.appendChild(Pix.icon(toy.sprite)); else set.forEach(x => pw.appendChild(Pix.icon(x.sprite)));
     const tb = row.querySelector("[data-toy]");
     if (tb) tb.onclick = () => {
       d.hidden = true;
       this.afterMsg = () => this.playDialog(a);
-      this.practice(ZOO.TOY_TASKS, "Toy unlocked!", () => { A.animals[id].toy = U.today(); Store.save(); this.bump("toys"); this.checkZoo(); }, false, id);
+      this.practice(ZOO.TOY_TASKS, "Toy unlocked!", () => { this.pickToy(id); A.animals[id].toy = U.today(); Store.save(); this.bump("toys"); this.checkZoo(); }, false, id);
     };
   },
 
   /* Spielzeug wurde am Gehege erspielt: jetzt wird gespielt */
   playDialog(a) {
-    const toy = TOYS[a.id];
+    const toy = this.toy(a.id);
     const d = this.dialog(`<div class="enc-big"><div class="scene big" data-bigscene></div></div>
       <p class="dlg-title">🎁 ${U.esc(toy.name)}!</p>
       <div class="row" data-playrow><div class="row-txt">${this.bi(`${a.der} spielt …`, `${this.enName(a)} is playing …`)}</div></div>
@@ -5514,12 +5720,35 @@ const App = {
       return { f: bf, a, b, t: sg.t, flip: sg.flip };
     });
   },
+  owlBabyRoutine(segs) {
+    const home = [27, 22], bs = Pix.size("owl_baby"), fs = Pix.size("owl_baby_fly");
+    const isFly = sg => sg.f === "owl_fly";
+    // Sitzplatz des Kükens: auf dem Stumpf, wenn die Mutter oben auf der Stange sitzt, sonst neben ihr am Boden
+    const sitSpot = sg => { const m = Pix.size(sg.f), y = sg.a[1] + m.h; return y <= 24 ? home : [Math.max(1, sg.a[0] - bs.w - 1), Math.min(35, y - bs.h)]; };
+    const asFly = p => [Math.max(0, Math.min(63 - fs.w, p[0] - 2)), Math.max(0, p[1] + 2)];
+    let cur = home;
+    return segs.map((sg, i) => {
+      if (!sg.f || !sg.f.startsWith("owl")) return { f: "owl_baby", a: cur === home ? home : cur, t: sg.t };
+      if (!isFly(sg)) { const sp = sitSpot(sg); cur = sp; return { f: "owl_baby", a: sp, t: sg.t }; }
+      // fliegen: hinterher, ein Stück zurück; landet die Mutter gleich, fliegt das Küken direkt zu seinem Platz
+      const from = cur && !Array.isArray(cur.fly) ? (cur.isFly ? cur : asFly(cur)) : asFly(home);
+      const nx = segs[i + 1], dest = sg.b || sg.a, dir = Math.sign(dest[0] - sg.a[0]) || 1;
+      let to;
+      if (nx && nx.f && nx.f.startsWith("owl") && !isFly(nx)) to = asFly(sitSpot(nx));
+      else to = [Math.max(0, Math.min(63 - fs.w, dest[0] + (dir > 0 ? -fs.w + 4 : 20 - 4))), Math.max(0, Math.min(36, dest[1] + 5))];
+      const seg = { f: "owl_baby_fly", a: [from[0], from[1]], b: to, t: sg.t, flip: dir < 0 };
+      cur = Object.assign([to[0], to[1]], { isFly: true });
+      return seg;
+    });
+  },
   paintBaby(el, a, segs, key, pos, once) {
     if (!this.hasBaby(a.id)) return;
     const cls = "baby baby-" + a.id;
     if (a.id === "owl") {
       el.appendChild(Pix.el("stump", "toy", 26, 30, 64, 44));
-      el.appendChild(Pix.el("owl_baby", cls, 27, 22, 64, 44));
+      // das Küken fliegt der Mutter hinterher und landet neben ihr, sonst sitzt es auf seinem Baumstumpf
+      if (segs) Routine.mount(el, "baby_" + key, this.owlBabyRoutine(segs), { once, delay: once ? 0 : 0.97, frameClass: cls });
+      else el.appendChild(Pix.el("owl_baby", cls, 27, 22, 64, 44));
       return;
     }
     if (segs) Routine.mount(el, "baby_" + key, this.babyRoutine(a.id, segs), { once, delay: once ? 0 : 0.97, frameClass: cls });
@@ -5646,6 +5875,109 @@ const App = {
     return `<div class="food-row locked-row"><span class="food-ico lock-ico">🔒</span>
       <div class="food-txt"><b>Bald neu</b><span>kommt mit einem neuen Tier</span></div></div>`;
   },
+  /* ---------- Sonderformen ---------- */
+  skinOwned(id) { const A = Store.data && this.A; return !!(A && A.skins && A.skins[id]); },
+  skinOn(id) { return this.formOf(id) === "skin"; },
+  dragonFire(id) { return id === "elephant" && this.formOf(id) === "fable"; },
+  fireFx(segs) {
+    const sw = x => x.f === "spray" ? Object.assign({}, x, { f: "dflame" }) : x;
+    return segs.map(sg => sg.fx ? Object.assign({}, sg, { fx: Array.isArray(sg.fx) ? sg.fx.map(sw) : sw(sg.fx) }) : sg);
+  },
+  fableOwned(id) { const A = Store.data && this.A; return !!(A && A.fables && A.fables[id] != null); },
+  /* aktuelles Aussehen: "base" (normal), "skin" (Sonderform) oder "fable" (Fabelwesen) */
+  formOf(id) {
+    const A = Store.data && this.A; if (!A) return "base";
+    const f = A.look && A.look[id];
+    if (f) return this.forms(id).includes(f) ? f : "base";
+    // ältere Spielstände: Sonderform aus v1.44–1.48
+    if (!this.skinOwned(id)) return "base";
+    const s = A.skins[id];
+    if (s.form === "fable" && this.fableOwned(id)) return "fable";
+    if (s.form) return s.form === "fable" ? "skin" : s.form;
+    return s.on ? "skin" : "base";
+  },
+  setForm(id, f) { if (!this.forms(id).includes(f)) return; this.A.look = this.A.look || {}; this.A.look[id] = f; Store.save(); },
+  forms(id) { return ["base"].concat(this.skinOwned(id) ? ["skin"] : [], this.fableOwned(id) ? ["fable"] : []); },
+  formName(id, f) { const a = this.animal(id); return f === "fable" ? FABLES[id].name : f === "skin" ? SKINS[id].name : a.name; },
+  formEn(id, f) { const a = this.animal(id); return f === "fable" ? FABLES[id].en : f === "skin" ? SKINS[id].en : a.en; },
+  /* wie viele Fabelwesen sind schon freigeschaltet (Stufen erreicht) und wie viele gekauft */
+  fableSlots() { const n = Plan.solidCount(), r = Plan.reviewsDone(); return FABLE_TIERS.filter((t, i) => n >= t || r >= FABLE_ALT[i]).length; },
+  fableCount() { return Object.keys((this.A && this.A.fables) || {}).length; },
+  fableNext() { const k = this.fableSlots(); return k < FABLE_TIERS.length ? { words: FABLE_TIERS[k], alt: FABLE_ALT[k] } : null; },
+  buyFable(id) {
+    const A = this.A, fb = FABLES[id];
+    if (!fb || this.fableOwned(id) || !A.unlocked.includes(id) || this.fableCount() >= this.fableSlots() || A.wallet < FABLE_PRICE) return;
+    A.wallet -= FABLE_PRICE; A.fables = A.fables || {}; A.fables[id] = U.today(); this.setForm(id, "fable");
+    Store.save(); Sound.play("coin");
+    this.render(true);
+    const a = this.animal(id);
+    Sound.play("finish"); Confetti.burst(180, "stars");
+    this.dialog(`<p class="dlg-title">🦄 A ${U.esc(fb.en)}!</p><div class="enc-big"><div class="scene big" data-bigscene></div></div>
+      <p>Im ${a.geh}-Gehege wohnen jetzt <b>${U.esc(fb.pl)}</b>${this.hasBaby(id) ? " – mit Baby" : ""}!</p>
+      <div class="yum"><div class="yum-mio">${Mio.svg("party")}</div><div class="bubble">${U.esc(fb.story)}</div></div>
+      <p class="small">Im Gehege kannst du jederzeit zwischen ${U.esc(a.name)} und ${U.esc(fb.name)} wechseln.</p>
+      <button class="btn primary big" data-close>Super!</button>`,
+      d => { this.scene(d.querySelector("[data-bigscene]"), a, true); d.dataset.rerender = "1"; });
+    Speech.say(`a ${fb.en}`);
+  },
+  fableCard() {
+    const A = this.A, slots = this.fableSlots(), have = this.fableCount(), free = slots - have, nx = this.fableNext();
+    const n = Plan.solidCount(), r = Plan.reviewsDone();
+    const head = nx ? `Nächstes Fabelwesen bei <b>${nx.words} sitzenden Wörtern</b> (${Math.min(n, nx.words)}/${nx.words}) oder <b>${nx.alt} Wiederholungen</b> (${Math.min(r, nx.alt)}/${nx.alt}).` : "Alle Stufen erreicht – großartig!";
+    const rows = ANIMALS.map(a => {
+      if (!A.unlocked.includes(a.id)) return this.lockedRow();
+      const fb = FABLES[a.id], own = this.fableOwned(a.id);
+      const sub = own ? (this.formOf(a.id) === "fable" ? "✓ gerade im Zoo" : "✓ gekauft, gerade aus") : free > 0 ? `statt ${a.name}` : "wartet auf die nächste Stufe";
+      const btn = own ? `<button class="buy" data-formcycle="${a.id}">⇄</button>`
+        : free > 0 ? `<button class="buy" data-buyfable="${a.id}" ${A.wallet >= FABLE_PRICE ? "" : "disabled"}>⭐ ${FABLE_PRICE}</button>` : `<span class="have">🔒</span>`;
+      return `<div class="food-row"><span class="food-ico" data-fableico="${a.id}"></span>
+        <div class="food-txt"><b>${U.esc(fb.name)}</b><span><em>${U.esc(fb.en)}</em> · ${sub}</span></div>${btn}</div>`;
+    }).join("");
+    return `<section class="card" id="shop-fables">
+        <div class="card-title title-row">🦄 Fabelwesen <span class="pill gold">${have}/${FABLE_TIERS.length}</span></div>
+        <p class="small">Verwandle deine Tiere in Fabelwesen! Bei ${FABLE_TIERS.join(", ")} sitzenden Wörtern wird jeweils eins frei. Du suchst dir aus, welches Tier sich verwandelt, und kannst im Gehege jederzeit zurückwechseln.</p>
+        <p class="small">${free > 0 ? `✨ <b>${free === 1 ? "Ein Fabelwesen ist" : free + " Fabelwesen sind"} frei!</b> ` : ""}${head}</p>
+        ${rows}
+      </section>`;
+  },
+  skinName(a) { return this.skinOn(a.id) ? SKINS[a.id].name : a.name; },
+  buySkin(id) {
+    const A = this.A, sk = SKINS[id];
+    if (!sk || this.skinOwned(id) || !this.hasFriend(id) || A.wallet < SKIN_PRICE) return;
+    A.wallet -= SKIN_PRICE; A.skins = A.skins || {}; A.skins[id] = { on: true, day: U.today() };
+    Store.save(); Sound.play("coin");
+    this.render(true);
+    const a = this.animal(id);
+    Sound.play("finish"); Confetti.burst(150, "stars");
+    this.dialog(`<p class="dlg-title">✨ Meet the ${U.esc(sk.en)}!</p><div class="enc-big"><div class="scene big" data-bigscene></div></div>
+      <p>Im ${a.geh}-Gehege wohnen jetzt <b>${U.esc(sk.pl)}</b>${this.hasBaby(id) ? " – mit Baby" : ""}!</p>
+      <p class="small">Im Gehege kannst du jederzeit zwischen ${U.esc(a.name)} und ${U.esc(sk.name)} wechseln.</p>
+      <button class="btn primary big" data-close>Super!</button>`,
+      d => { this.scene(d.querySelector("[data-bigscene]"), a, true); d.dataset.rerender = "1"; });
+    Speech.say(`the ${sk.en}`);
+  },
+  toggleSkin(id) {
+    if (this.forms(id).length < 2) return;
+    const fs = this.forms(id), i = fs.indexOf(this.formOf(id));
+    this.setForm(id, fs[(i + 1) % fs.length]);
+  },
+  skinCard() {
+    const A = this.A;
+    const rows = ANIMALS.map(a => {
+      if (!A.unlocked.includes(a.id)) return this.lockedRow();
+      const sk = SKINS[a.id], own = this.skinOwned(a.id);
+      const sub = own ? (this.skinOn(a.id) ? "✓ gerade im Zoo" : "✓ gekauft, gerade aus")
+        : !this.hasFriend(a.id) ? "erst, wenn zwei Tiere im Gehege wohnen" : `statt ${a.name}`;
+      return `<div class="food-row"><span class="food-ico" data-skinico="${a.id}"></span>
+        <div class="food-txt"><b>${U.esc(sk.name)}</b><span><em>${U.esc(sk.en)}</em> · ${sub}</span></div>
+        ${own ? `<button class="buy" data-skintoggle="${a.id}">⇄</button>` : this.hasFriend(a.id) ? `<button class="buy" data-buyskin="${a.id}" ${A.wallet >= SKIN_PRICE ? "" : "disabled"}>⭐ ${SKIN_PRICE}</button>` : `<span class="have">🔒</span>`}</div>`;
+    }).join("");
+    return `<section class="card" id="shop-skins">
+        <div class="card-title title-row">✨ Besondere Tiere <span class="pill gold">⭐ ${A.wallet} XP</span></div>
+        <p class="small">Mach deinen Zoo einzigartig: Aus allen Eulen werden Schneeeulen, aus den Elefanten Mammuts … Einmal gekauft, kannst du im Gehege jederzeit hin und her wechseln.</p>
+        ${rows}
+      </section>`;
+  },
   friendPrice(id) {
     if (FRIENDS[id].price) return FRIENDS[id].price;
     return FRIEND_PRICE + FRIEND_STEP * ANIMALS.filter(a => !FRIENDS[a.id].price && this.hasFriend(a.id)).length;
@@ -5701,6 +6033,7 @@ const App = {
     if (A.event) A.event.day -= 1;
     if (A.revRounds) A.revRounds.day -= 1;
     Object.keys(A.packLearned || {}).forEach(k => A.packLearned[k] -= 1);
+    Object.keys(A.packFull || {}).forEach(k => A.packFull[k] -= 1);
     Object.keys(A.babies || {}).forEach(k => A.babies[k] -= 1);
     if (A.gateDay != null) A.gateDay -= 1;
     Store.save();
