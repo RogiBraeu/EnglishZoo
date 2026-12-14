@@ -654,13 +654,19 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 .scene .enc-visitor .ev-heart { animation: evHeart 3.2s ease-out infinite; opacity: 0; }
 @keyframes evHeart { 0%, 55% { opacity: 0; transform: translateY(0) scale(.6); } 65% { opacity: 1; transform: translateY(-40%) scale(1); } 100% { opacity: 0; transform: translateY(-180%) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .scene .enc-visitor { animation: none !important; opacity: 0; } }
+.scene .booth-coin.power { filter: drop-shadow(0 0 3px #ff6fb5) drop-shadow(0 0 6px #ff9db0); }
+.info-dot { border: 0; background: none; font-size: 15px; padding: 0 2px; cursor: pointer; color: inherit; opacity: .75; }
+.info-list { text-align: left; margin: 8px 0; padding-left: 0; list-style: none; }
+.info-list li { margin: 6px 0; line-height: 1.4; }
+.info-now { background: rgba(244, 207, 79, .25); border-radius: 10px; padding: 8px 10px; }
+.scene .ticket-float small { font-size: 80%; opacity: .85; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.54";
+const APP_VERSION = "1.57";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -3810,6 +3816,7 @@ const BOOTH_POS = [84, 22];
    Sind heute alle Tiere gefüttert und alle Gehege sauber (Happy Zoo), strömen die Besucher herein und die Kasse
    am Eingang lässt sich einmal am Tag antippen. */
 const TICKET_XP_PER_WORD = 1;
+const TICKET_POWER_SHARE = 0.5;   /* Power-Zoo: noch einmal halb so viele Besucher (zweite Münze) */
 const VIS_HAIR = ["#3b2a20", "#8a5a32", "#f4cf4f", "#c0392b", "#2a2130", "#d9822b"];
 const VIS_SKIN = ["#f6d2b0", "#e0b48a", "#c08a5e", "#8d5a3b"];
 const VIS_CLOTH = ["#3a8fd0", "#e8475f", "#5cc46a", "#9b6bd6", "#f2a33a", "#20b2aa", "#ff9db0"];
@@ -4800,6 +4807,7 @@ const App = {
   /* nach jeder Aktion: Ist der Zoo heute glücklich / superglücklich geworden? */
   checkZoo() {
     const A = this.A, t = U.today(), lvl = this.zooLevel(), prev = A.days[t] || 0;
+    this.noteTicketEarned(lvl);
     if (lvl > prev) {
       A.days[t] = lvl;
       if (prev < 1) Plan.addXP(ZOO.HAPPY_BONUS);
@@ -4872,6 +4880,7 @@ const App = {
   },
 
   render(keep) {
+    this.backpayTicket();
     this.ensureAnimals();
     this.checkJokers();
     this.checkBabies();
@@ -4901,6 +4910,8 @@ const App = {
     else if (this.view !== "settings" && (this.A.babyWaitNew || []).length) this.babyWaitPopup();
     else if (this.view !== "settings" && this.A.trophyQueue.length) this.trophyPopup();
     else if (this.view !== "settings" && this.A.gateQueue.length) this.gatePopup();
+    else if (this.view === "zoo" && !this.A.ticketIntro && this.A.unlocked.length) this.ticketInfo(true);
+    else if (this.view !== "settings" && this.A.ticketBack) this.ticketBackPopup();
     else if (this.returnEnc) { const id = this.returnEnc; this.returnEnc = null; if (this.view === "zoo" && this.A.unlocked.includes(id)) this.openEnc(id); }
   },
 
@@ -5305,6 +5316,7 @@ const App = {
         <div class="t-row"><input type="number" min="0" max="400" inputmode="numeric" class="t-max" data-tsolid value="${this.A.test && this.A.test.solid != null ? this.A.test.solid : 87}">
           <button class="btn primary" data-tvis>🎟️ Besucher kommen lassen</button></div>
         <p class="small">Füttert und putzt dazu alle Gehege, beendet Ereignisse und öffnet die Kasse für heute neu.</p>
+        <button class="btn" data-tpower>💖 Power-Zoo dazu (alle Spielzeuge) – zweite Münze testen</button>
         <button class="btn" data-tfables>🦄 Alle Fabelwesen zum Anschauen freischalten</button>
         <button class="btn" data-tend>↩︎ Test beenden (echte Zahl, Test-Fabelwesen wieder weg)</button>
         ${this.A.test && this.A.test.solid != null ? `<p class="small">⚠️ Test läuft: ${this.A.test.solid} sitzende Wörter vorgetäuscht.</p>` : ""}
@@ -5334,7 +5346,7 @@ const App = {
         <ul><li><b>Man kann fertig werden.</b> Jedes Tier wird nur einmal am Tag gefüttert, Spielzeug gibt es einmal am Tag. Ist alles erledigt, sagt Mio: „Super gemacht! Schau morgen wieder vorbei.“</li>
         <li><b>Höchstens 3 neue Päckchen am Tag.</b></li>
         <li><b>Wiederholen bringt immer weniger Punkte:</b> Jedes fertige Päckchen bringt alle 3 Tage einmal volle XP. Wer es dazwischen noch einmal übt, bekommt erst halbe, dann nur noch wenige XP. Endloses Spielen lohnt sich nicht, aber wer schon bis zur aktuellen Buchseite gelernt hat, kann weiter gut Punkte sammeln.</li>
-        <li><b>Eintritt:</b> Jedes Wort, das sitzt, lockt einen Besucher an und bringt 1 XP am Tag. Die Besucher kommen aber nur, wenn an dem Tag alle Tiere gefüttert und alle Gehege sauber sind. Dann kann das Kind einmal am Tag die Kasse am Eingang antippen. So lohnen sich Behalten und regelmäßiges Kümmern.</li>
+        <li><b>Eintritt:</b> Jedes Wort, das sitzt, lockt einen Besucher an und bringt 1 XP am Tag. Die Besucher kommen aber nur, wenn an dem Tag alle Tiere gefüttert und alle Gehege sauber sind. Dann kann das Kind einmal am Tag die Kasse am Eingang antippen. Schafft es auch den Power-Zoo (jedes Tier hat sein Spielzeug), erscheint eine zweite Münze: noch einmal halb so viele Besucher. Vergisst das Kind, die Münze abzuholen, wird der Eintritt beim nächsten Öffnen der App trotzdem gutgeschrieben. So lohnen sich Behalten und regelmäßiges Kümmern.</li>
         <li><b>XP gibt es nur für fertige Runden.</b> Wer eine Lerneinheit abbricht, bekommt dafür keine Punkte. So lohnt es sich nicht, immer nur die ersten, leichten Aufgaben zu machen.</li>
         <li><b>Die großen Belohnungen brauchen Geduld.</b> Tierbabys und besondere Tiere gibt es für regelmäßiges Lernen über Wochen und für Wörter, die sicher sitzen. Das lässt sich nicht an einem Tag „durchspielen“.</li>
         <li><b>Keine Strafen:</b> Tiere werden nach einer Pause nur ein bisschen hungrig, nie krank. Nichts geht verloren. In den Ferien passt Mio auf die Tiere auf.</li>
@@ -5436,6 +5448,7 @@ const App = {
     app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => this.buy(b.dataset.buy, b));
     app.querySelectorAll("[data-buyfriend]").forEach(b => b.onclick = () => this.buyFriend(b.dataset.buyfriend));
     app.querySelectorAll(".zoo-status [data-ticket]").forEach(b => b.onclick = e => { e.stopPropagation(); this.collectTicket(); });
+    app.querySelectorAll("[data-ticketinfo]").forEach(b => b.onclick = e => { e.stopPropagation(); this.ticketInfo(false); });
     app.querySelectorAll("[data-buyskin]").forEach(b => b.onclick = () => this.buySkin(b.dataset.buyskin));
     app.querySelectorAll("[data-skintoggle]").forEach(b => b.onclick = () => { this.toggleSkin(b.dataset.skintoggle); Sound.play("tap"); this.render(true); });
     app.querySelectorAll("[data-formcycle]").forEach(b => b.onclick = () => { this.toggleSkin(b.dataset.formcycle); Sound.play("tap"); this.render(true); });
@@ -5479,6 +5492,8 @@ const App = {
       A.event = null; A.ticketDay = null; Store.save(); this.checkZoo();
       tv.textContent = `✓ ${n} sitzende Wörter · Kasse offen – schau in den Zoo`;
     };
+    const tpw = app.querySelector("[data-tpower]");
+    if (tpw) tpw.onclick = () => { const A = this.A, t = U.today(); A.unlocked.forEach(id => { A.animals[id].toy = t; }); A.ticket2Day = null; Store.save(); this.checkZoo(); tpw.textContent = "✓ Power-Zoo – zweite Münze an der Kasse"; };
     const tfb = app.querySelector("[data-tfables]");
     if (tfb) tfb.onclick = () => {
       const A = this.A; A.fables = A.fables || {}; A.test = A.test || {}; A.test.fables = A.test.fables || [];
@@ -5899,12 +5914,12 @@ const App = {
     el.appendChild(Pix.el("booth", "booth", BOOTH_POS[0], BOOTH_POS[1], 128, 64));
     this.paintVisitorsGate(el);
     const ts = this.ticketState();
-    if (ts.st === "ready") {
+    if (ts.st === "ready" || ts.st === "ready2") {
       // Tipp-Fläche über dem Kassenhäuschen (kein Button im Button: die Eingangskarte ist selbst ein Button)
       const hit = document.createElement("span"); hit.className = "booth-hit"; hit.setAttribute("role", "button"); hit.setAttribute("aria-label", "Kasse: Eintritt einsammeln");
       hit.style.left = (100 * (BOOTH_POS[0] - 2) / 128) + "%"; hit.style.top = (100 * (BOOTH_POS[1] - 8) / 64) + "%";
       hit.style.width = (100 * 20 / 128) + "%"; hit.style.height = (100 * 24 / 64) + "%";
-      hit.innerHTML = ""; const bc = Pix.icon("bigcoin"); bc.className = "booth-coin"; hit.appendChild(bc);
+      hit.innerHTML = ""; const bc = Pix.icon("bigcoin"); bc.className = "booth-coin" + (ts.st === "ready2" ? " power" : ""); hit.appendChild(bc);
       hit.onclick = e => { e.stopPropagation(); e.preventDefault(); this.collectTicket(el); };
       el.appendChild(hit);
     }
@@ -5991,7 +6006,11 @@ const App = {
   solidFx() { const T = this.A.test; return T && T.solid != null ? T.solid : Plan.solidCount(); },
   ticketState() {
     const A = this.A, t = U.today(), n = this.solidFx();
-    if (A.ticketDay === t) return { st: "done", n: A.ticketN || 0 };
+    if (A.ticketDay === t) {
+      const tot = (A.ticketN || 0) + (A.ticket2Day === t ? A.ticket2N || 0 : 0);
+      if (A.ticket2Day !== t && this.zooLevel() >= 2 && n > 0) return { st: "ready2", n: Math.ceil(n * TICKET_POWER_SHARE), tot };
+      return { st: "done", n: tot };
+    }
     if (n < 1) return { st: "nowords", n };
     if (!this.zooOpen()) return { st: A.unlocked.some(id => this.sad(id)) ? "sad" : "closed", n };
     return { st: "ready", n };
@@ -6001,14 +6020,16 @@ const App = {
   visitorCount() { return this.zooOpen() ? Math.min(GATE_VIS_SPOTS.length, Math.ceil(this.solidFx() / 10)) : 0; },
   /* Kasse antippen: Münzen fliegen aus dem Kassenhäuschen, es klimpert, und es steht da, wie viele Besucher gekommen sind */
   collectTicket(sceneEl) {
-    const ts = this.ticketState(); if (ts.st !== "ready") return;
-    const A = this.A, xp = ts.n * TICKET_XP_PER_WORD;
-    A.ticketDay = U.today(); A.ticketN = ts.n; Store.save();
+    const ts = this.ticketState(); if (ts.st !== "ready" && ts.st !== "ready2") return;
+    const A = this.A, xp = ts.n * TICKET_XP_PER_WORD, power = ts.st === "ready2";
+    if (power) { A.ticket2Day = U.today(); A.ticket2N = ts.n; } else { A.ticketDay = U.today(); A.ticketN = ts.n; }
+    this.noteTicketEarned(this.zooLevel());
+    Store.save();
     Plan.addXP(xp);
     document.querySelectorAll(".pill.gold").forEach(p => { if (/XP/.test(p.textContent)) p.textContent = `⭐ ${A.wallet} XP`; });
     const sc = sceneEl || document.querySelector("[data-gatescene]");
     Sound.play("coin"); Sound.play("finish");
-    Speech.say(`${ts.n} visitors today!`);
+    Speech.say(power ? `Power zoo! ${ts.n} more visitors!` : `${ts.n} visitors today!`);
     if (!sc) { this.render(true); return; }
     sc.querySelectorAll(".booth-hit").forEach(b => b.remove());
     // Geldregen: kleine Pixel-Münzen fallen über den ganzen Platz
@@ -6019,15 +6040,64 @@ const App = {
       sc.appendChild(c);
     }
     const txt = document.createElement("div"); txt.className = "ticket-float";
-    txt.innerHTML = `🎟️ <b>${ts.n} visitors today!</b><br>${ts.n} Besucher · +${xp} XP`;
+    txt.innerHTML = (power ? `💖 <b>Power zoo! ${ts.n} more visitors!</b><br>${ts.n} weitere Besucher · +${xp} XP` : `🎟️ <b>${ts.n} visitors today!</b><br>${ts.n} Besucher · +${xp} XP`)
+      + `<br><small>Mehr sitzende Wörter = mehr Besucher!</small>`;
     sc.appendChild(txt);
     txt.addEventListener("animationend", () => this.render(true), { once: true });
+  },
+  /* Verdienter Eintritt wird gemerkt. Vergisst ein Kind, die Münze abzuholen, kommt er trotzdem aufs Konto:
+     beim nächsten Öffnen der App (an einem neuen Tag) wird er nachgezahlt. */
+  noteTicketEarned(lvl) {
+    const A = this.A, t = U.today(), n = this.solidFx();
+    if (lvl < 1 || n < 1) return;
+    const E = A.ticketEarn && A.ticketEarn.day === t ? A.ticketEarn : { day: t, n: 0, p: 0 };
+    E.n = Math.max(E.n, n);
+    if (lvl >= 2) E.p = Math.max(E.p || 0, Math.ceil(n * TICKET_POWER_SHARE));
+    A.ticketEarn = E; Store.save();
+  },
+  backpayTicket() {
+    const A = this.A, E = A.ticketEarn, t = U.today();
+    if (!E || E.day >= t) return;
+    const owed1 = A.ticketDay === E.day ? 0 : E.n, owed2 = E.p && A.ticket2Day !== E.day ? E.p : 0, owed = owed1 + owed2;
+    A.ticketEarn = null;
+    if (owed > 0) {
+      Plan.addXP(owed * TICKET_XP_PER_WORD);
+      A.ticketBack = { n: owed, xp: owed * TICKET_XP_PER_WORD };
+    }
+    Store.save();
+  },
+  ticketBackPopup() {
+    const b = this.A.ticketBack; this.A.ticketBack = null; Store.save();
+    Sound.play("coin");
+    this.dialog(`<p class="dlg-title">🎟️ The visitors paid anyway!</p><p class="dlg-en">Die Besucher haben trotzdem bezahlt</p>
+      <div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">You forgot to empty the till – no problem!</div></div>
+      <p>Beim letzten Mal waren <b>${b.n} Besucher</b> da, aber die Münze wurde nicht abgeholt. Kein Problem: Der Eintritt ist jetzt auf deinem Konto. <b>+${b.xp} XP</b></p>
+      <button class="btn primary big" data-close>Super!</button>`, d => { d.dataset.rerender = "1"; });
+  },
+  /* Erklärung für Kinder: mehr sitzende Wörter = mehr Besucher = mehr Eintritt (beim ersten Mal von selbst, sonst über ⓘ) */
+  ticketInfo(first) {
+    const A = this.A, n = this.solidFx(), half = Math.ceil(n * TICKET_POWER_SHARE);
+    if (first) { A.ticketIntro = U.today(); Store.save(); }
+    const d = this.dialog(`<p class="dlg-title">🎟️ Visitors and tickets</p><p class="dlg-en">${first ? "Neu in deinem Zoo: Besucher und Eintritt!" : "Besucher und Eintritt"}</p>
+      <div class="enc-big"><div class="scene big gate-scene" data-bigscene></div></div>
+      <div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">Every word you know well brings a visitor!</div></div>
+      <ul class="info-list">
+        <li>📚 Jedes Wort, das <b>sitzt</b> (Stufe 6), lockt einen Besucher in deinen Zoo. Jeder Besucher zahlt <b>1 XP Eintritt</b>.</li>
+        <li>❤️ Besucher kommen nur, wenn heute <b>alle Tiere satt</b> und <b>alle Gehege sauber</b> sind. Dann tippst du auf die <b>Münze über der Kasse</b> am Eingang.</li>
+        <li>💖 Schaffst du auch den <b>Power-Zoo</b> (jedes Tier hat sein Spielzeug), kommen noch einmal halb so viele Besucher – eine <b>zweite Münze</b>!</li>
+      </ul>
+      <p class="info-now">${n > 0 ? `Gerade sitzen <b>${n} Wörter</b> → <b>${n} Besucher</b> (+${n} XP)${half ? `, mit Power-Zoo noch <b>${half}</b> mehr` : ""}.` : "Noch sitzt kein Wort. Wiederhole fleißig – nach ein paar Wochen sitzen die ersten, und dann kommen Besucher!"}</p>
+      <p class="small">Je mehr Wörter sitzen, desto mehr Besucher kommen – und desto mehr XP gibt es jeden Tag.</p>
+      <button class="btn primary big" data-close>Super!</button>`,
+      dd => { this.gateScene(dd.querySelector("[data-bigscene]"), true); if (first) dd.dataset.rerender = "1"; });
+    return d;
   },
   ticketRow() {
     const ts = this.ticketState();
     const msg = { done: `heute ✓ ${ts.n} Besucher`, nowords: "kommt, sobald das erste Wort sitzt", learn: "öffnet nach deiner ersten Lernrunde heute",
       closed: "Besucher kommen, wenn alle Tiere satt und alle Gehege sauber sind", sad: "keine Besucher – ein Tier ist traurig. Erst trösten!" }[ts.st] || "";
-    return `<div class="zs-row"><span class="zs-name">🎟️ Eintritt</span>${ts.st === "ready" ? `<button class="btn primary ticket-btn" data-ticket>🎟️ Kasse: ${ts.n} Besucher</button>` : `<b>${ts.st === "done" ? "+" + ts.n * TICKET_XP_PER_WORD : "–"}</b><span class="zs-next">${msg}</span>`}</div>`;
+    if (ts.st === "ready2") return `<div class="zs-row"><span class="zs-name">🎟️ Eintritt <button class="info-dot" data-ticketinfo aria-label="Was ist der Eintritt?">ⓘ</button></span><b>+${ts.tot * TICKET_XP_PER_WORD}</b><button class="btn primary ticket-btn" data-ticket>💖 Power: +${ts.n} Besucher</button></div>`;
+    return `<div class="zs-row"><span class="zs-name">🎟️ Eintritt <button class="info-dot" data-ticketinfo aria-label="Was ist der Eintritt?">ⓘ</button></span>${ts.st === "ready" ? `<button class="btn primary ticket-btn" data-ticket>🎟️ Kasse: ${ts.n} Besucher</button>` : `<b>${ts.st === "done" ? "+" + ts.n * TICKET_XP_PER_WORD : "–"}</b><span class="zs-next">${msg}</span>`}</div>`;
   },
   /* kleine Besucher zeichnen: am Eingang und am Zaun der Gehege */
   visitorEl(i, x, y, W, H, wide) {
@@ -6270,6 +6340,8 @@ const App = {
     Object.keys(A.packLearned || {}).forEach(k => A.packLearned[k] -= 1);
     Object.keys(A.packFull || {}).forEach(k => A.packFull[k] -= 1);
     if (A.ticketDay != null) A.ticketDay -= 1;
+    if (A.ticket2Day != null) A.ticket2Day -= 1;
+    if (A.ticketEarn) A.ticketEarn.day -= 1;
     if (A.holidayDay != null) A.holidayDay -= 1;
     Object.keys(A.babies || {}).forEach(k => A.babies[k] -= 1);
     if (A.gateDay != null) A.gateDay -= 1;
