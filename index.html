@@ -713,13 +713,30 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 @keyframes boltZap { 0% { opacity: 1; } 2% { opacity: 0; } 3% { opacity: 1; } 5% { opacity: 0; } 100% { opacity: 0; } }
 @keyframes stormFlash { 0% { opacity: .28; } 2% { opacity: 0; } 3% { opacity: .18; } 5% { opacity: 0; } 50% { opacity: .2; } 52% { opacity: 0; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .scene .actor .spark, .scene .storm-bolt, .scene .storm-flash { display: none; } .scene .actor .px-frame.alt-b.flick { display: none; } }
+
+/* Monats-Belohnungen am Eingang */
+.gate-scene .carousel.alt-a { animation: altA .6s steps(1) infinite; }
+.gate-scene .carousel.alt-b { animation: altB .6s steps(1) infinite; }
+.gate-scene .firework { opacity: 0; animation: fwPop 2.4s steps(1) infinite; pointer-events: none; }
+.gate-scene .firework.f1 { animation-name: fwPop2; }
+.gate-scene .firework.fw1 { animation-delay: -1.2s; }
+@keyframes fwPop { 0% { opacity: 1; } 25% { opacity: 0; } }
+@keyframes fwPop2 { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0; } }
+.gate-scene .mio-walk { position: absolute; pointer-events: none; }
+.gate-scene .mio-g { position: absolute; inset: 0; opacity: 0; }
+.gate-scene .mio-f { position: absolute; bottom: 0; image-rendering: pixelated; }
+.gate-scene .mio-f.flip { transform: scaleX(-1); }
+.gate-scene .mio-f.alt-a { animation: altA .36s steps(1) infinite; }
+.gate-scene .mio-f.alt-b { animation: altB .36s steps(1) infinite; }
+.dlg-title.small-title { font-size: 16px; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .gate-scene .firework, .gate-scene .carousel.alt-b, .gate-scene .mio-f.alt-b { display: none; } .gate-scene .mio-walk, .gate-scene .mio-g { animation: none !important; } .gate-scene .mio-g:last-child { opacity: 1; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.66";
+const APP_VERSION = "1.68";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -3654,6 +3671,10 @@ const GateScene = {
     f(0, 0, W, H, "#6abe4b"); S.speck(g, r, 0, 0, W, H, 150, ["#5aa93e", "#7fd05c"]);
     if (winter) { f(0, 0, W, H, "#eef5fb"); S.speck(g, r, 0, 0, W, H, 170, ["#dbe8f3", "#ffffff", "#cfe0ee"]); }
     if (L === "spring") S.speck(g, r, 0, 26, W, 38, 40, ["#ff9db8", "#fff27a", "#ffffff", "#c9a7ff"]);
+    if (has("champ6")) {   // Regenbogen hinter Bäumen und Tor
+      const cols = ["#ff5a5a", "#ffa64d", "#ffe14d", "#6fdc6f", "#5ab4ff", "#b07aff"];
+      for (let y = 0; y <= 16; y++) for (let x = 34; x <= 94; x++) { const d = 28.5 - Math.hypot(x + 0.5 - 64, (y + 0.5 - 17) * 1.5); if (d >= 0 && d < 6) f(x, y, 1, 1, cols[Math.floor(d)]); }
+    }
     [[2, 1], [14, 2], [26, 0], [90, 1], [102, 0], [114, 2]].forEach(([x, y]) => S.tree(g, x, y, true, L));
     const stone = has("stone"), gold = has("gold");
     // Zaun oder Mauer
@@ -3707,13 +3728,15 @@ const GateScene = {
     if (has("flags")) { put("flag_y", 6, 10); put("flag_r", 118, 10); }
     if (has("lanterns")) { put("street_lamp", 49, 31); put("street_lamp", 75, 31); }
     if (has("kiosk")) put("kiosk", 106, 27);
+    if (has("champ3")) put("champ_flag", 100, 7);
+    if (has("champ2")) put("champ_podest", 110, 51);
     if (has("balloons")) put("balloons", 8, 47);
     if (has("statue")) put(has("goldstatue") ? "gate_statue_gold" : "gate_statue", 26, 31);
     if (has("chain")) for (let x = 47; x < 81; x += 3) {
       const y = gold ? Math.round(17 - Math.sqrt(Math.max(0, 196 - (x + 0.5 - 64) ** 2))) + 1 : 16;
       f(x, y, 1, 1, ["#ff6b8a", "#fff27a", "#7cc4ef", "#8be38b"][(x / 3 | 0) % 4]);
     }
-    if (L === "autumn") { S.speck(g, r, 0, 28, W, 36, 60, ["#e8822e", "#d94848", "#f4cf4f"]); [[14, 58], [102, 58], [86, 36]].forEach(([x, y]) => put("leafpile", x, y)); }
+    if (L === "autumn") { S.speck(g, r, 0, 28, W, 36, 60, ["#e8822e", "#d94848", "#f4cf4f"]); [[14, 58], [102, 58], [86, 36]].forEach(([x, y], i) => { if (!(i === 1 && has("champ2"))) put("leafpile", x, y); }); }
     if (L === "late") S.speck(g, r, 0, 28, W, 36, 20, ["#e8b04a", "#c99a2e"]);
   }
 };
@@ -4682,7 +4705,21 @@ const GATE_STEPS = [
 ];
 const GATE_FAST = 4;   // die ersten Teile dürfen zu zweit am Tag kommen
 /* Saison-Deko am Eingang (Mitte unten, in Pixeln des Eingangs 128×64) */
-const GATE_DECO_POS = { pumpkin: [45, 47], lantern: [96, 42], ghost: [64, 36], presents: [46, 62], xtree: [15, 46], snowman: [106, 51], candles: [89, 60], cane: [117, 59] };
+/* v1.67: Monats-Belohnungen am Zoo-Eingang (Mini-Mio, Podest, Fahne, Blumenbogen, Karussell, Feuerwerk) */
+Object.assign(SPR, {"mio_walk_a":[".........k.k...","........kbkbk..","........ktktk..",".kkkk....kkkk..","kwtttk..ktkttk.","kwttkkkkkttttkk","kttkttttktttwwk",".kkkttttwkkkkk.","...kttttwwk....","...kkkkkkkk....","....k.k.kk....."],"mio_walk_b":[".........k.k...","........kbkbk..","........ktktk..",".kkkk....kkkk..","kwtttk..ktkttk.","kwttkkkkkttttkk","kttkttttktttwwk",".kkkttttwkkkkk.","...kttttwwk....","....kkkkkkk....",".....k.k.k....."],"mio_sit":[".k.....k....","kbk...kbk...","ktkkkkktk...",".ktttttk....","ktttttttk...","kttktkttk...","ktwwwwwtk...",".kwwkwwkkkk.",".kkkkkkkttwk",".ktwwwtkttwk",".ktwwwtktttk",".kkwwwkkkkk.","..kkkkk....."],"champ_podest":["......kkkkk......",".....kyyyyyk.....","......kyyyk......",".......kYk.......","......kYYYk......",".....kykkkyk.....",".kkkkkyyyyyk.....","kgggggyyYyykkkkk.","kggGggyyyyyNNNNNk","kgggggyyyyyNnnNNk","kgggggyyyyyNNNNNk",".kkkkkkkkkkkkkkk."],"champ_flag":[".k..........","kyk.........","kGkkkkkkkkk.","kkEEEEEEEEEk","kkEEEtEtEEEk","kkEEEtEtEEEk","kkEEEtttEEEk","kkEEEEwEEEEk","kkEEEEkEEEEk","kkEEEEEEEEEk","kkyyyyyyyyyk","kGkkkkkkkkk.","kGk.........","kGk.........","kGk.........","kGk.........","kGk.........","kGk.........",".k.........."],"champ_arch":[".....kkkkkkk.....","...kkLLLwLLLkk...","..kLLpLLLLLyLLk..",".kLrLLkkkkkLLrLk.","kLLLLk.....kLLLLk","kLyLk.......kLpLk","kLLk.........kLLk","kLLk.........krLk","kpLk.........kLLk","kLLk.........kLyk","kLwk.........kLLk",".kk...........kk."],"carousel_a":["........y........",".......ky........","......krrk.......",".....krrwwk......","....krrwwrrk.....","...krrwwrrwwk....","..krrwwrrwwrrk...",".krrwwrrwwrrwwk..","..kkkkkkkkkkkk...","..kyk..kyk..kyk..","..kykw.kyk..kpk..","..kwww.kykNpppk..","..kyk..kNNN.kyk..","..kyk..kyk..kyk..","..kykkkkykkkkyk..",".kkykGGkykGGkykk.","kGGkGGGGkGGGGkGGk",".kkkkGGGGGGGkkkk.",".....kkkkkkk....."],"carousel_b":["........y........",".......ky........","......kwwk.......",".....kwwrrk......","....kwwrrwwk.....","...kwwrrwwrrk....","..kwwrrwwrrwwk...",".kwwrrwwrrwwrrk..","..kkkkkkkkkkkk...","..kyk..kyk..kyk..","..kyk..kykN.kyk..","..kykw.kNNN.kpk..","..kwww.kyk.pppk..","..kyk..kyk..kyk..","..kykkkkykkkkyk..",".kkykGGkykGGkykk.","kGGkGGGGkGGGGkGGk",".kkkkGGGGGGGkkkk.",".....kkkkkkk....."],"firework_a":[".....w.....",".w...p...w.","..p.....p..",".....y.....","....y.y....","wp.y.w.y.pw","....y.y....",".....y.....","..p.....p..",".w...p...w.",".....w....."],"firework_b":["...w...w...","...y..y....","...........","w...p.p..yw",".y.p...p...",".....y.....","...p...p.y.","wy..p.p...w","...........","....y..y...","...w...w..."]});
+/* Monats-Belohnungen am Eingang: alle 4 geschafften Wochen (Wochenziel) ein eigenes Teil, das es sonst nicht gibt */
+const CHAMP_ITEMS = [
+  { name: "Mini-Mio", en: "Mini Mio", de: "Mio wohnt jetzt am Zoo-Eingang! Mio läuft herum und setzt sich ab und zu hin, um nach dir zu schauen." },
+  { name: "Siegerpodest", en: "winners' podium", de: "Ein Siegerpodest mit Pokal steht jetzt am Eingang." },
+  { name: "Champion-Fahne", en: "champion flag", de: "Auf der Mauer weht jetzt deine Champion-Fahne mit Mio-Wappen." },
+  { name: "Blumenbogen", en: "flower arch", de: "Die Besucher gehen jetzt durch einen Blumenbogen in deinen Zoo." },
+  { name: "Karussell", en: "merry-go-round", de: "Am Eingang dreht sich jetzt ein kleines Karussell." },
+  { name: "Regenbogen und Feuerwerk", en: "rainbow and fireworks", de: "Über dem Tor steht ein Regenbogen – und an jedem Zoo-Fest gibt es Feuerwerk!" }
+];
+/* Saison-Deko weicht aus, wenn dort eine Monats-Belohnung steht: [Belohnung (1–6), neue Stelle] */
+const GATE_DECO_MOVE = { cane: [2, [124, 46]] };
+/* Weihnachtsbaum gespiegelt zum Kassenhäuschen (links vor der Mauer), Schneemann und Kerzen auf den Beeten (im Winter nur braune Flecken) */
+const GATE_DECO_POS = { pumpkin: [45, 47], lantern: [104, 45], ghost: [64, 36], presents: [24, 62], xtree: [36, 36], snowman: [36, 60], candles: [92, 60], cane: [117, 59] };
 
 const App = {
   view: "zoo",
@@ -5012,10 +5049,13 @@ const App = {
     const id = this.A.trophyQueue.shift(); Store.save();
     const tr = TROPHIES.find(x => x.id === id); if (!tr) return;
     Sound.play("finish"); Confetti.burst(170);
+    const ci = tr.champ ? CHAMP_ITEMS[+tr.id.split("_")[1] - 1] : null;
     this.dialog(`<p class="dlg-title">🏆 Neuer Pokal!</p><div class="tro-big" data-trobig></div>
       <p class="tro-name">${U.esc(tr.name)}</p><p>${U.esc(tr.desc)}</p>
+      ${ci ? `<p class="dlg-title small-title">🎁 New at the zoo entrance: ${U.esc(ci.en)}!</p><div class="enc-big"><div class="scene big gate-scene" data-champgate></div></div><p>${U.esc(ci.de)}</p>` : ""}
       <button class="btn primary big" data-close>Super!</button><button class="btn ghost" data-togallery>Alle Pokale ansehen</button>`,
       d => { d.dataset.rerender = "1"; d.querySelector("[data-trobig]").appendChild(this.trophyEl(tr, false, "120px"));
+        const cg = d.querySelector("[data-champgate]"); if (cg) this.gateScene(cg, true);
         d.querySelector("[data-togallery]").onclick = () => { d.hidden = true; this.view = "trophies"; this.render(); }; });
   },
   trophiesView() {
@@ -5126,7 +5166,7 @@ const App = {
         <li>📚 <b>${gs.g} Lernaufgaben</b> im Shop: Päckchen wiederholen, ein neues Päckchen lernen oder „Fit für die Klassenarbeit“ (heute ${Math.min(gs.n, gs.g)}/${gs.g})</li>
         <li>⭐ Beides geschafft: <b>+${GOAL_XP} XP</b> und ein Stern auf der Wochenkarte.</li>
         <li>🎁 <b>${WEEK_NEED} Sterne</b> in einer Woche (Mo–So): eine <b>Geschenkbox</b> und am nächsten Tag ein <b>Zoo-Fest</b> mit doppelt so vielen Besuchern.</li>
-        <li>🏆 Alle <b>4 geschafften Wochen</b> gibt es einen Pokal – und dein Zoo-Eingang wird schöner. Noch ${nextChamp} ${nextChamp === 1 ? "Woche" : "Wochen"} bis zum nächsten.</li>
+        <li>🏆 Alle <b>4 geschafften Wochen</b> gibt es einen Pokal und ein neues Teil für deinen Zoo-Eingang${this.champCount() < CHAMP_ITEMS.length ? ` – als Nächstes: <b>${CHAMP_ITEMS[this.champCount()].name}</b>` : ""}. Noch ${nextChamp} ${nextChamp === 1 ? "Woche" : "Wochen"}.</li>
       </ul>
       ${this.weekStrip(true)}
       <p class="small">Ein verpasster Tag ist kein Problem – die Woche hat 7 Tage, 5 Sterne reichen.</p>
@@ -5682,6 +5722,7 @@ const App = {
         <p class="small">Füttert und putzt dazu alle Gehege, beendet Ereignisse und öffnet die Kasse für heute neu.</p>
         <button class="btn" data-tpower>💖 Power-Zoo dazu (alle Spielzeuge) – zweite Münze testen</button>
         <button class="btn" data-tfables>🦄 Alle Fabelwesen zum Anschauen freischalten</button>
+        <button class="btn" data-tchamp>🏆 Monats-Belohnungen am Eingang testen: ${this.champCount()}/${CHAMP_ITEMS.length} (tippen = eine mehr)</button>
         <button class="btn" data-tend>↩︎ Test beenden (echte Zahl, Test-Fabelwesen wieder weg)</button>
         ${this.A.test && this.A.test.solid != null ? `<p class="small">⚠️ Test läuft: ${this.A.test.st5 != null ? this.A.test.st5 : "?"} Wörter auf Stufe 5, davon ${this.A.test.solid} sitzend vorgetäuscht.</p>` : ""}
       </section>` : ""}`;
@@ -5868,6 +5909,9 @@ const App = {
     };
     const tpw = app.querySelector("[data-tpower]");
     if (tpw) tpw.onclick = () => { const A = this.A, t = U.today(); A.unlocked.forEach(id => { A.animals[id].toy = t; }); A.ticket2Day = null; Store.save(); this.checkZoo(); tpw.textContent = "✓ Power-Zoo – zweite Münze an der Kasse"; };
+    const tcm = app.querySelector("[data-tchamp]");
+    if (tcm) tcm.onclick = () => { const A = this.A; A.test = A.test || {}; A.test.champ = (this.champCount() + 1) % (CHAMP_ITEMS.length + 1); Store.save();
+      tcm.textContent = `✓ ${A.test.champ}/${CHAMP_ITEMS.length} Monats-Belohnungen – schau zum Eingang`; };
     const tfb = app.querySelector("[data-tfables]");
     if (tfb) tfb.onclick = () => {
       const A = this.A; A.fables = A.fables || {}; A.test = A.test || {}; A.test.fables = A.test.fables || [];
@@ -6276,16 +6320,23 @@ const App = {
   },
   possessive(n) { return /[sßxz]$/i.test(n) ? n + "'" : n + "s"; },
   zooTitle() { const n = this.A.kidName; return n ? `Mios & ${this.possessive(n)} Zoo` : "Mios Zoo"; },
+  /* Monats-Belohnungen: 1 pro 4 geschaffte Wochen (höchstens 6); im Lehrkräfte-Test vortäuschbar */
+  champCount() { const T = this.A.test; return Math.min(CHAMP_ITEMS.length, T && T.champ != null ? T.champ : Math.floor((this.A.weeksDone || 0) / 4)); },
   gateScene(el, big) {
     el.innerHTML = "";
-    const L = this.look(), has = id => this.gateHas(id);
+    const L = this.look(), ch = this.champCount(), has = id => /^champ\d$/.test(id) ? ch >= +id.slice(5) : this.gateHas(id);
     const bg = document.createElement("canvas"); bg.className = "bg"; GateScene.draw(bg, has, L); el.appendChild(bg);
     if (this.festToday()) { const fc = document.createElement("canvas"); fc.className = "bg"; Scene.bunting(fc, 128, 64, true); el.appendChild(fc); }
+    // Monats-Belohnungen mit Bewegung oder Tiefe (Besucher gehen durch den Blumenbogen hindurch)
+    if (ch >= 4) el.appendChild(Pix.el("champ_arch", "champ-arch", 56, 53, 128, 64));
+    if (ch >= 5) { ["carousel_a", "carousel_b"].forEach((n, k) => el.appendChild(Pix.el(n, "carousel " + (k ? "alt-b" : "alt-a"), 0, 27, 128, 64))); }
+    if (ch >= 6 && this.festToday()) [[6, 0], [106, 1]].forEach(([x, y], i) => ["firework_a", "firework_b"].forEach((n, k) => el.appendChild(Pix.el(n, "firework fw" + i + " f" + k, x, y, 128, 64))));
+    if (ch >= 1) this.gateMio(el);
     // gekaufte Saison-Deko
     this.seasonDecos().forEach(item => {
       if (!this.hasDeco(item.id, "gate")) return;
       if (item.slot === "fence") return this.paintGateLights(el);
-      const pos = GATE_DECO_POS[item.id]; if (!pos) return;
+      const mv = GATE_DECO_MOVE[item.id], pos = mv && ch >= mv[0] ? mv[1] : GATE_DECO_POS[item.id]; if (!pos) return;
       const v = this.decoVariant(item, "gate");
       if (v.frames) return this.paintFlicker(el, v, pos, 128, 64, "deco deco-" + item.id);
       el.appendChild(Pix.elVar(v.name, v.map, v.outline, "deco deco-" + item.id, pos[0], pos[1], 128, 64));
@@ -6511,16 +6562,19 @@ const App = {
     for (let i = 0; i < n; i++) this.gateWalker(el, i, n);
   },
   gateWalker(el, i, n) {
-    const r = Pix.rng("walk" + i), T = 15 + i * 1.7, key = "vw" + i;
+    const r = Pix.rng("walk" + i), T = 16, key = "vw" + i;
+    // Fester Weg, frei von allen Ausbau-Teilen (Füße): unten herein, mitten durch den Blumenbogen, rechts am Brunnen vorbei,
+    // zur Kasse, an der Laterne vorbei und oben durchs Tor. Alle Besucher gleich schnell und gleich weit auseinander –
+    // so laufen sie nie ineinander, und Mio hat links vom Brunnen ihren eigenen Bereich.
     const pts = [   // [Prozent der Zeit, x, y (Füße)]
-      [0, 18 + r() * 90, 72], [16, 20 + r() * 86, 52 + r() * 8], [32, 28 + r() * 70, 44 + r() * 12], [46, 40 + r() * 50, 48 + r() * 8],
-      [58, 93, 41], [72, 93, 41], [86, 64, 31], [92, 64, 26], [100, 64, 26]];
+      [0, 64, 74], [12, 64, 61], [18, 66, 57], [28, 77, 56], [40, 80, 49], [50, 88, 46],
+      [58, 93, 42], [72, 93, 42], [78, 86, 38], [84, 76, 37], [90, 67, 33], [95, 64, 28], [100, 64, 26]];   // hin unten, zurück oben: kein Gegenverkehr
     const name0 = r() < 0.35 ? "kid" : "adult";
     const v = this.visitorEl(100 + i, 0, 0, 128, 64);
     const w = v.width, h = v.height;
     let css = "";
     pts.forEach(([p, x, y]) => {
-      const op = p >= 92 ? 0 : 1;   // Besucher schauen nach vorn – kein Umdrehen (das würde beim Übergang flach wirken)
+      const op = p >= 95 ? 0 : 1;   // Besucher schauen nach vorn – kein Umdrehen (das würde beim Übergang flach wirken)
       css += `${p}%{left:${(100 * (x - w / 2) / 128).toFixed(2)}%;top:${(100 * (y - h) / 64).toFixed(2)}%;z-index:${10 + Math.round(y)};opacity:${op}}`;
     });
     if (!this.walkCss) this.walkCss = {};
@@ -6534,6 +6588,30 @@ const App = {
     const c = Pix.el("minicoin", "pay-coin", BOOTH_POS[0] + 6, BOOTH_POS[1] - 4, 128, 64);
     c.style.animation = `payCoin ${T.toFixed(1)}s linear infinite`; c.style.animationDelay = `${(-T * i / n).toFixed(2)}s`;
     el.appendChild(c);
+  },
+  /* Mini-Mio am Eingang (Monats-Belohnung 1): läuft links vom Brunnen hin und her, setzt sich und schaut nach vorn.
+     Ihr Bereich (Füße x 34–46, y 50–53) überschneidet sich mit keinem Ausbau-Teil und nicht mit dem Weg der Besucher. */
+  gateMio(el) {
+    const T = 18, segs = [   // [von %, bis %, Art, Füße x0, y0, x1, y1]
+      [0, 16, "R", 34, 51, 46, 50], [16, 36, "S", 46, 50], [36, 50, "L", 46, 50, 39, 53], [50, 70, "S", 39, 53], [70, 80, "L", 39, 53, 34, 51], [80, 100, "S", 34, 51]];
+    const W = 15, H = 13, box = document.createElement("div"); box.className = "mio-walk";
+    box.style.width = (100 * W / 128) + "%"; box.style.height = (100 * H / 64) + "%"; box.style.zIndex = Pix.depth(53);
+    let pos = "", vis = { R: "", L: "", S: "" };
+    const at = (pc, x, y) => { pos += `${pc}%{left:${(100 * (x - W / 2) / 128).toFixed(2)}%;top:${(100 * (y - H) / 64).toFixed(2)}%}`; };
+    segs.forEach(([a, b, k, x0, y0, x1, y1]) => { at(a, x0, y0); at(b - 0.01, k === "S" ? x0 : x1, k === "S" ? y0 : y1); });
+    ["R", "L", "S"].forEach(k => { let v = ""; segs.forEach(([a, b, kk]) => { v += `${a}%{opacity:${kk === k ? 1 : 0}}`; }); vis[k] = v; });
+    if (!this.mioCss) { const st = document.createElement("style");
+      st.textContent = `@keyframes mioPos{${pos}}@keyframes mioR{${vis.R}}@keyframes mioL{${vis.L}}@keyframes mioS{${vis.S}}`; document.head.appendChild(st); this.mioCss = 1; }
+    box.style.left = (100 * (34 - W / 2) / 128) + "%"; box.style.top = (100 * (51 - H) / 64) + "%";   // Startplatz (auch ohne Bewegung)
+    box.style.animation = `mioPos ${T}s linear infinite`;
+    const grp = (k, frames, flip) => {
+      const g = document.createElement("div"); g.className = "mio-g"; g.style.animation = `mio${k} ${T}s steps(1) infinite`;
+      frames.forEach((f, i) => { const c = Pix.icon(f); c.className = "mio-f" + (frames.length > 1 ? (i ? " alt-b" : " alt-a") : "") + (flip ? " flip" : "");
+        c.style.width = (100 * c.width / W) + "%"; c.style.left = (100 * (W - c.width) / 2 / W) + "%"; g.appendChild(c); });
+      box.appendChild(g);
+    };
+    grp("R", ["mio_walk_a", "mio_walk_b"]); grp("L", ["mio_walk_a", "mio_walk_b"], true); grp("S", ["mio_sit"]);
+    el.appendChild(box);
   },
   /* Besucher am Gehege: kommen vorne am Zaun entlang, bleiben stehen, winken und schicken Herzchen,
      gehen ein Stück weiter, winken wieder und verschwinden auf der anderen Seite – dann kommt der Nächste.
