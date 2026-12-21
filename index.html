@@ -792,13 +792,28 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 /* v1.72: Gehege, die man noch nicht bauen kann, sind fast undurchsichtig */
 .scene.fogged.dense .tropen-img { filter: blur(5px) saturate(.3) brightness(1.25); }
 .scene.fogged.dense::after { background: linear-gradient(160deg, rgba(240,250,248,.93), rgba(215,236,232,.9)); }
+
+/* v1.74: Mios Runde durch die Gehege */
+.scene .ktour { position: absolute; z-index: 80; line-height: 0; transition: left 1.8s linear; pointer-events: none; }
+.scene .ktour.leave { transition-duration: 2s; }
+.scene .ktour canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+.scene .ktour .alt-b { position: absolute; left: 0; top: 0; visibility: hidden; }
+.scene .ktour.walking .alt-a { animation: keeperA .4s steps(1) infinite; }
+.scene .ktour.walking .alt-b { animation: keeperB .4s steps(1) infinite; }
+.scene .ktour.sweeping .alt-a { animation: keeperA .25s steps(1) infinite; }
+.scene .ktour.sweeping .alt-b { animation: keeperB .25s steps(1) infinite; }
+.scene .ktour-food { position: absolute; z-index: 90; width: 7%; line-height: 0; animation: ktFood .6s ease-in forwards; pointer-events: none; }
+.scene .ktour-food canvas { width: 100%; height: auto; image-rendering: pixelated; }
+@keyframes ktFood { 0% { left: var(--x0); top: var(--y0); } 50% { top: calc(var(--y1) - 14%); } 100% { left: var(--x1); top: var(--y1); } }
+.scene .ktour-spark { position: absolute; z-index: 85; font-size: 9px; pointer-events: none; animation: ktSpark .9s ease-out forwards; }
+@keyframes ktSpark { 0% { transform: scale(.3); opacity: 0; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: translateY(-120%) scale(.8); opacity: 0; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.72";
+const APP_VERSION = "1.74";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -4169,7 +4184,8 @@ const FORM_TXT = {
     lion: { der: "Der weiße Löwe", er: "Er", sie: "ihn", fuer: "den weißen Löwen", en: "white lion", enPl: "white lions", plural: "weißen Löwen", friend: "Weiße Löwin", ein: "eine weiße Löwin", friendEn: "a white lioness", baby: "weißes Löwen-Baby", babyEn: "white lion cub" }
   }
 };
-const FRIEND_EN = { penguin: "a second penguin", seal: "a second seal", owl: "a second owl", elephant: "a second elephant", zebra: "a second zebra", tiger: "a second tiger", giraffe: "a second giraffe", lion: "a lioness" };
+const FRIEND_EN = { penguin: "a second penguin", seal: "a second seal", owl: "a second owl", elephant: "a second elephant", zebra: "a second zebra", tiger: "a second tiger", giraffe: "a second giraffe", lion: "a lioness",
+  redpanda: "a second red panda", panda: "a second panda", croc: "a second crocodile", orangutan: "a second orangutan", chameleon: "a second chameleon", snake: "a second snake", tapir: "a second tapir", parrot: "a second parrot" };
 /* Fabelwesen: die nächste Stufe nach der Sonderform. Bei 120 Wörtern auf Stufe 5 + 30 gesessenen, dann je +20/+15, wird jeweils ein Fabelwesen frei
    (oder über den Fleiß-Weg mit vielen Wiederholungen). Das Kind sucht sich aus, welches Tier es verwandelt – vorausgesetzt,
    es hat für dieses Tier schon die Sonderform. Die Zähler (sitzende Wörter, Wiederholungen) werden nur gelesen, nie zurückgesetzt. */
@@ -4392,7 +4408,15 @@ const FRIENDS = {
   zebra: { plural: "Zebras", name: "Zweites Zebra", ein: "ein zweites Zebra", pos: [34, 8], delay: 0.5, dx: 0, dy: -4 },
   tiger: { plural: "Tiger", name: "Zweiter Tiger", ein: "ein zweiter Tiger", pos: [36, 25], delay: 0.5, dx: 6, dy: 2 },
   giraffe: { plural: "Giraffen", name: "Zweite Giraffe", ein: "eine zweite Giraffe", pos: [34, 12], delay: 0.5, dx: -6, dy: 0 },
-  lion: { plural: "Löwen", name: "Löwin", ein: "eine Löwin", pos: [8, 13], own: "lioness", sprite: "lioness", price: 600 }
+  lion: { plural: "Löwen", name: "Löwin", ein: "eine Löwin", pos: [8, 13], own: "lioness", sprite: "lioness", price: 600 },
+  redpanda: { plural: "Rote Pandas", name: "Zweiter Roter Panda", ein: "ein zweiter Roter Panda", pos: [36, 22], delay: 0.5, dx: 0, dy: 0 },
+  panda: { plural: "Pandas", name: "Zweiter Panda", ein: "ein zweiter Panda", pos: [38, 20], delay: 0.5, dx: 0, dy: 0 },
+  croc: { plural: "Krokodile", name: "Zweites Krokodil", ein: "ein zweites Krokodil", pos: [32, 29], delay: 0.5, dx: 0, dy: 0 },
+  orangutan: { plural: "Orang-Utans", name: "Zweiter Orang-Utan", ein: "ein zweiter Orang-Utan", pos: [8, 21], delay: 0.5, dx: 0, dy: 0 },
+  chameleon: { plural: "Chamäleons", name: "Zweites Chamäleon", ein: "ein zweites Chamäleon", pos: [20, 14], delay: 0.5, dx: 0, dy: 0 },
+  snake: { plural: "Schlangen", name: "Zweite Schlange", ein: "eine zweite Schlange", pos: [40, 16], delay: 0.5, dx: 0, dy: 0 },
+  tapir: { plural: "Tapire", name: "Zweiter Tapir", ein: "ein zweiter Tapir", pos: [34, 25], delay: 0.5, dx: 0, dy: 0 },
+  parrot: { plural: "Papageien", name: "Zweiter Papagei", ein: "ein zweiter Papagei", pos: [31, 11], delay: 0.5, dx: 0, dy: 0 }
 };
 /* Zweites Tier: das erste kostet 250 XP wie bisher, jedes weitere 50 XP mehr (die Löwin hat ihren eigenen Preis).
    Tierbabys kommen nur in Gehege, in denen zwei Tiere wohnen. */
@@ -5114,6 +5138,72 @@ const GATE_FAST = 4;   // die ersten Teile dürfen zu zweit am Tag kommen
 /* Saison-Deko am Eingang (Mitte unten, in Pixeln des Eingangs 128×64) */
 /* v1.67: Monats-Belohnungen am Zoo-Eingang (Mini-Mio, Podest, Fahne, Blumenbogen, Karussell, Feuerwerk) */
 Object.assign(SPR, {"mio_walk_a":[".........k.k...","........kbkbk..","........ktktk..",".kkkk....kkkk..","kwtttk..ktkttk.","kwttkkkkkttttkk","kttkttttktttwwk",".kkkttttwkkkkk.","...kttttwwk....","...kkkkkkkk....","....k.k.kk....."],"mio_walk_b":[".........k.k...","........kbkbk..","........ktktk..",".kkkk....kkkk..","kwtttk..ktkttk.","kwttkkkkkttttkk","kttkttttktttwwk",".kkkttttwkkkkk.","...kttttwwk....","....kkkkkkk....",".....k.k.k....."],"mio_sit":[".k.....k....","kbk...kbk...","ktkkkkktk...",".ktttttk....","ktttttttk...","kttktkttk...","ktwwwwwtk...",".kwwkwwkkkk.",".kkkkkkkttwk",".ktwwwtkttwk",".ktwwwtktttk",".kkwwwkkkkk.","..kkkkk....."],"champ_podest":["......kkkkk......",".....kyyyyyk.....","......kyyyk......",".......kYk.......","......kYYYk......",".....kykkkyk.....",".kkkkkyyyyyk.....","kgggggyyYyykkkkk.","kggGggyyyyyNNNNNk","kgggggyyyyyNnnNNk","kgggggyyyyyNNNNNk",".kkkkkkkkkkkkkkk."],"champ_flag":[".k..........","kyk.........","kGkkkkkkkkk.","kkEEEEEEEEEk","kkEEEtEtEEEk","kkEEEtEtEEEk","kkEEEtttEEEk","kkEEEEwEEEEk","kkEEEEkEEEEk","kkEEEEEEEEEk","kkyyyyyyyyyk","kGkkkkkkkkk.","kGk.........","kGk.........","kGk.........","kGk.........","kGk.........","kGk.........",".k.........."],"champ_arch":[".....kkkkkkk.....","...kkLLLwLLLkk...","..kLLpLLLLLyLLk..",".kLrLLkkkkkLLrLk.","kLLLLk.....kLLLLk","kLyLk.......kLpLk","kLLk.........kLLk","kLLk.........krLk","kpLk.........kLLk","kLLk.........kLyk","kLwk.........kLLk",".kk...........kk."],"carousel_a":["........y........",".......ky........","......krrk.......",".....krrwwk......","....krrwwrrk.....","...krrwwrrwwk....","..krrwwrrwwrrk...",".krrwwrrwwrrwwk..","..kkkkkkkkkkkk...","..kyk..kyk..kyk..","..kykw.kyk..kpk..","..kwww.kykNpppk..","..kyk..kNNN.kyk..","..kyk..kyk..kyk..","..kykkkkykkkkyk..",".kkykGGkykGGkykk.","kGGkGGGGkGGGGkGGk",".kkkkGGGGGGGkkkk.",".....kkkkkkk....."],"carousel_b":["........y........",".......ky........","......kwwk.......",".....kwwrrk......","....kwwrrwwk.....","...kwwrrwwrrk....","..kwwrrwwrrwwk...",".kwwrrwwrrwwrrk..","..kkkkkkkkkkkk...","..kyk..kyk..kyk..","..kyk..kykN.kyk..","..kykw.kNNN.kpk..","..kwww.kyk.pppk..","..kyk..kyk..kyk..","..kykkkkykkkkyk..",".kkykGGkykGGkykk.","kGGkGGGGkGGGGkGGk",".kkkkGGGGGGGkkkk.",".....kkkkkkk....."],"firework_a":[".....w.....",".w...p...w.","..p.....p..",".....y.....","....y.y....","wp.y.w.y.pw","....y.y....",".....y.....","..p.....p..",".w...p...w.",".....w....."],"firework_b":["...w...w...","...y..y....","...........","w...p.p..yw",".y.p...p...",".....y.....","...p...p.y.","wy..p.p...w","...........","....y..y...","...w...w..."]});
+/* v1.74: Pfleger Mio macht seine Runde durch die Zoo-Übersicht – immer nur in einem Gehege:
+   reinlaufen, beiden Tieren Futter zuwerfen (Herzchen steigen auf), rauslaufen, nächstes Gehege.
+   Nach einer Runde Füttern folgt eine Runde Saubermachen mit dem Besen. Nur Anzeige, speichert nichts. */
+const KeeperTour = {
+  gen: 0, idx: -1, mode: "feed", running: false, timer: null,
+  ensure() { if (!this.running) { this.running = true; const g = ++this.gen; this.next(g, 800); } },
+  next(g, wait) { clearTimeout(this.timer); this.timer = setTimeout(() => this.visit(g), wait); },
+  quiet() { return !App.A || App.view !== "zoo" || App.world === "tropen" || document.hidden || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
+  visit(g) {
+    if (g !== this.gen) return;
+    if (this.quiet()) return this.next(g, 2500);
+    const A = App.A, ids = KEEPER_ORDER.filter(id => A.unlocked.includes(id) && App.keeper(id));
+    if (!ids.length) return this.next(g, 4000);
+    this.idx++;
+    if (this.idx >= ids.length) { this.idx = 0; if (this.round) this.mode = this.mode === "feed" ? "clean" : "feed"; }
+    this.round = true;
+    const id = ids[this.idx], sc = document.querySelector('.zoo-grid [data-scene="' + id + '"]');
+    if (!sc) return this.next(g, 400);
+    const a = App.animal(id), feed = this.mode === "feed", base = feed ? "mio_cart" : "mio_broom";
+    const w = document.createElement("div"); w.className = "ktour walking"; w.dataset.ktour = id;
+    ["_a", "_b"].forEach((suf, k) => { const c = Pix.icon(base + suf); c.className = "px-frame " + (k ? "alt-b" : "alt-a"); w.appendChild(c); });
+    w.style.width = (100 * Pix.size(base + "_a").w / 64) + "%"; w.style.top = (100 * 31 / 44) + "%"; w.style.left = "-40%";
+    sc.appendChild(w);
+    const alive = () => g === this.gen && w.isConnected, stopAt = 16;
+    requestAnimationFrame(() => requestAnimationFrame(() => { w.style.left = stopAt + "%"; }));
+    setTimeout(() => {
+      if (!alive()) return this.next(g, 300);
+      w.classList.remove("walking");
+      if (feed) {
+        const fallback = [App.headSpot(id, a.pos)].concat(App.hasFriend(id) ? [App.headSpot(id, FRIENDS[id].pos)] : []);
+        const live = this.liveSpots(sc, id), spots = fallback.map((f, i) => live[i] || f);   // dorthin werfen, wo die Tiere gerade wirklich sind
+        spots.forEach((spot, i) => setTimeout(() => { if (alive()) this.toss(sc, a.food, stopAt + 30, 74, spot); }, i * 500));
+      } else {
+        w.classList.add("sweeping");
+        for (let i = 0; i < 5; i++) setTimeout(() => { if (!alive()) return;
+          const sp = document.createElement("span"); sp.className = "ktour-spark"; sp.textContent = "✨";
+          sp.style.left = (stopAt + 26 + Math.random() * 40) + "%"; sp.style.top = (70 + Math.random() * 20) + "%"; sc.appendChild(sp);
+          sp.addEventListener("animationend", () => sp.remove()); }, i * 300);
+      }
+    }, 1900);
+    setTimeout(() => {
+      if (!alive()) return this.next(g, 300);
+      w.classList.remove("sweeping"); w.classList.add("walking", "leave"); w.style.left = "112%";
+    }, 3900);
+    setTimeout(() => { w.remove(); if (g === this.gen) this.next(g, 900); }, 6100);
+  },
+  /* wo stehen die Tiere gerade? (sichtbare Bilder der Tier-Runde, in % der Szene) */
+  liveSpots(sc, id) {
+    const R = sc.getBoundingClientRect(); if (!R.width) return [];
+    return [...sc.querySelectorAll(".actor .px-frame")].filter(c => [...c.classList].some(k => k === "f-" + id || (k.startsWith("f-" + id + "_") && !k.includes("baby"))) && +getComputedStyle(c).opacity > 0.5 && getComputedStyle(c).visibility !== "hidden")
+      .map(c => { const r = c.getBoundingClientRect(); return [100 * (r.left + r.width / 2 - R.left) / R.width, 100 * (r.top + r.height * 0.25 - R.top) / R.height]; })
+      .filter(p => p[0] > 0 && p[0] < 100 && p[1] > 0 && p[1] < 100).slice(0, 2);
+  },
+  /* Futter von Mio zum Tier werfen, dann steigen kleine Herzen auf */
+  toss(sc, food, x0, y0, spot) {
+    const f = document.createElement("div"); f.className = "ktour-food";
+    f.style.setProperty("--x0", x0 + "%"); f.style.setProperty("--y0", y0 + "%");
+    f.style.setProperty("--x1", (spot[0] - 3) + "%"); f.style.setProperty("--y1", (spot[1] - 2) + "%");
+    f.appendChild(Pix.icon(food)); sc.appendChild(f);
+    f.addEventListener("animationend", e => {
+      if (e.target !== f) return; f.remove(); if (!sc.isConnected) return;
+      let hz = sc.querySelector(".hearts"); if (!hz) { hz = document.createElement("div"); hz.className = "hearts"; sc.appendChild(hz); }
+      App.heartsAt(sc, spot, 3);
+    });
+  }
+};
 /* Eingang zum Tropenhaus: Glashaus mit Kuppel, Palmen hinter dem Glas, Tür mit Schild, Schmetterlinge */
 const TropenGate = {
   draw(el) {
@@ -5158,6 +5248,8 @@ const GATE_DECO_MOVE = { cane: [2, [124, 46]] };
 /* Weihnachtsbaum gespiegelt zum Kassenhäuschen (links vor der Mauer), Schneemann und Kerzen auf den Beeten (im Winter nur braune Flecken) */
 /* v1.69: Mio als Pfleger mit Schubkarre */
 Object.assign(SPR, {"mio_cart_a":[".........k.k............","........kbkbk...........","........ktktk...........",".kkkk....kknn..kkyLyLkk.","kwtttk..ktktnnkLLLLLLLLk","kwttkkkkkttttkkNNNNNNNk.","kttkttttktttwwkkNNNNNk..",".kkkttttwkkkkk..kkkkkkk.","...kttttwwk.........kGbk","...kkkkkkkk.........kbbk","....k.k.kk...........kk."],"mio_cart_b":[".........k.k............","........kbkbk...........","........ktktk...........",".kkkk....kknn..kkyLyLkk.","kwtttk..ktktnnkLLLLLLLLk","kwttkkkkkttttkkNNNNNNNk.","kttkttttktttwwkkNNNNNk..",".kkkttttwkkkkk..kkkkkkk.","...kttttwwk.........kGbk","....kkkkkkk.........kbbk",".....k.k.k...........kk."]});
+/* v1.74: Mio als Pfleger mit Besen */
+Object.assign(SPR, {"mio_broom_a":[".........k.k............","........kbkbk...........","........ktknk...........",".kkkk....kkkn...........","kwtttk..ktkttnn.........","kwttkkkkkttttknn........","kttkttttktttwwk.kkkk....",".kkkttttwkkkkk.kyyyyk...","...kttttwwk...kyyyyyyk..","...kkkkkkkk....kkkkkk...","....k.k.kk.............."],"mio_broom_b":[".........k.k............","........kbkbk...........","........ktknk...........",".kkkk....kkknn..........","kwtttk..ktkttknn........","kwttkkkkkttttkknn.......","kttkttttktttwwk..nkkkk..",".kkkttttwkkkkk...kyyyyk.","...kttttwwk.....kyyyyyyk","....kkkkkkk......kkkkkk.",".....k.k.k.............."]});
 const GATE_DECO_POS = { pumpkin: [45, 47], lantern: [104, 45], ghost: [64, 36], presents: [24, 62], xtree: [36, 36], snowman: [36, 60], candles: [92, 60], cane: [117, 59] };
 
 const App = {
@@ -5247,6 +5339,15 @@ const App = {
   /* Mio ist Pfleger: pro gebautem Tropenhaus-Gehege ein Zoo-Gehege, in fester Reihenfolge */
   keeper(id) { const i = KEEPER_ORDER.indexOf(id); return i >= 0 && i < this.tropenBuilt(); },
   /* Futter, das nur noch Pfleger-Tiere fressen (Mio kauft es selbst) – verschwindet aus Shop und Vorratsleiste */
+  /* Futter, das nur noch Pfleger-Tiere fressen: Vorrat wird zu XP (zum Kaufpreis) zurückgetauscht */
+  refundUnusedFood() {
+    const A = this.A, out = [];
+    if (A.test && A.test.tropen != null) return out;   // im Lehrkräfte-Test nichts umtauschen
+    Object.keys(FOODS).forEach(f => {
+      if (A.inv[f] > 0 && this.foodKeeperOnly(f, false)) { const n = A.inv[f], xp = n * FOODS[f].price; A.wallet += xp; A.inv[f] = 0; out.push({ f, n, xp }); }
+    });
+    return out;
+  },
   /* Pfleger-Gehege: wie viele Tiere heute schon einen Gratis-Happen bekommen haben */
   freePart(id) { const p = this.A.animals[id].freePart; return p && p.day === U.today() && this.A.animals[id].freeFed !== U.today() ? p.n : 0; },
   foodKeeperOnly(f, keepStock) { const A = this.A; return !this.foodNeeded().has(f) && A.unlocked.some(id => this.animal(id).food === f) && !(keepStock !== false && A.inv[f] > 0); },
@@ -5724,7 +5825,7 @@ const App = {
   },
   invBar() {
     const A = this.A, need = this.foodNeeded();
-    return `<div class="inv">${Object.keys(FOODS).filter(f => !this.foodKeeperOnly(f) && !(["bamboo", "fruit", "insects"].includes(f) && !this.foodNeeded().has(f) && !(A.inv[f] > 0))).map(f => `<div class="inv-item ${need.has(f) ? "" : "dim"}"><span data-icon="${f}"></span> ${A.inv[f]}</div>`).join("")}
+    return `<div class="inv">${Object.keys(FOODS).filter(f => !this.foodKeeperOnly(f, false) && !(["bamboo", "fruit", "insects"].includes(f) && !this.foodNeeded().has(f) && !(A.inv[f] > 0))).map(f => `<div class="inv-item ${need.has(f) ? "" : "dim"}"><span data-icon="${f}"></span> ${A.inv[f]}</div>`).join("")}
       <span class="inv-label">Vorrat</span></div>`;
   },
 
@@ -5800,7 +5901,7 @@ const App = {
   },
   tropenCard(i) {
     const s = this.tropenState(i), t = s.t, img = `<img class="tropen-img" src="${TROPEN_PREV[t.id]}" alt="">`;
-    const name = t.en[0].toUpperCase() + t.en.slice(1);
+    const name = s.next || s.built ? t.en[0].toUpperCase() + t.en.slice(1) : "? ? ?";
     if (s.built) return this.encCard(t);
     const prog = `❤️${Math.min(this.happyDays(), t.happy)}/${t.happy} 💖${Math.min(this.powerDays(), t.power)}/${t.power}`;
     return `<button class="enc tropen locked${s.next ? " next" : ""}${s.ready ? " ready" : ""}" data-tropen="${i}"><div class="scene fogged${s.ready ? "" : " dense"}">${img}<span class="fog-lock">${s.ready ? "🔨" : "🔒"}</span></div>
@@ -5821,7 +5922,8 @@ const App = {
          ${s.ready ? (canPay ? this.bbtn("data-build", `🔨 Gehege bauen · ⭐ ${t.xp} XP`, `Build the enclosure · ${t.xp} XP`)
            : `<p>🔨 Alles geschafft! Zum Bauen fehlen dir noch <b>${t.xp - A.wallet} XP</b> – du hast ${A.wallet}.</p>`) : "<p>Weiter so – jeder Tag zählt!</p>"}`;
     this.dialog(`<div class="enc-big"><div class="scene big${s.built ? "" : s.ready ? " fogged" : " fogged dense"}"><img class="tropen-img" src="${TROPEN_PREV[t.id]}" alt=""></div></div>
-      <p class="dlg-title">${U.esc(t.en[0].toUpperCase() + t.en.slice(1))} enclosure</p><p class="dlg-en">${U.esc(t.name)}-Gehege · frisst ${U.esc(FOOD_NAMES_DE[t.food] || t.food)}</p>
+      ${s.next || s.built ? `<p class="dlg-title">${U.esc(t.en[0].toUpperCase() + t.en.slice(1))} enclosure</p><p class="dlg-en">${U.esc(t.name)}-Gehege · frisst ${U.esc(FOOD_NAMES_DE[t.food] || t.food)}</p>`
+        : `<p class="dlg-title">Secret enclosure</p><p class="dlg-en">Geheimes Gehege – wer hier wohnt, verrät Mio noch nicht 🤫</p>`}
       ${body}<button class="btn ghost bi-btn" data-close><span>Close</span><em class="en">Schließen</em></button>`, d => {
         const bb = d.querySelector("[data-build]"); if (bb) bb.onclick = () => this.buildTropen(i);
       });
@@ -5832,6 +5934,7 @@ const App = {
     if (!s.ready || A.wallet < t.xp || (A.test && A.test.tropen != null)) return;
     A.wallet -= t.xp; A.tropen = (A.tropen || []).concat(t.id);
     A.animals[t.id] = { fed: d0, clean: d0 };
+    const refund = this.refundUnusedFood();
     Store.save(); this.bump("tropenBuilt"); this.checkZoo();
     const kid = KEEPER_ORDER[i], kidHere = kid && A.unlocked.includes(kid);
     Sound.play("finish"); Confetti.burst(120);
@@ -5839,6 +5942,7 @@ const App = {
       <p class="dlg-title">🎉 Welcome, ${U.esc(t.en)}!</p><p class="dlg-en">${U.esc(t.der)} zieht ins Tropenhaus ein!</p>
       <p>${U.esc(t.er)} hat schon gegessen und fühlt sich wohl. Ab morgen braucht ${U.esc(t.der[0].toLowerCase() + t.der.slice(1))} jeden Tag ${U.esc(FOODS[t.food].name)} und das richtige Klima.</p>
       ${kidHere ? `<div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">🛒 Ab jetzt bin ich Pfleger im ${U.esc(this.animal(kid).geh)}-Gehege: Füttern und Putzen mache ich. Du erspielst dort nur noch das Spielzeug!</div></div>` : ""}
+      ${refund.map(r => `<div class="yum"><div class="yum-mio">${Mio.svg("party")}</div><div class="bubble">💰 ${U.esc(FOODS[r.f].name)} braucht gerade kein Tier mehr. Deinen Vorrat (${r.n}× ${U.esc(FOODS[r.f].name)}) habe ich dir in <b>${r.xp} XP</b> zurückgetauscht!</div></div>`).join("")}
       <button class="btn primary big" data-close>Super!</button>`, d => { d.dataset.rerender = "1"; this.scene(d.querySelector("[data-bigscene]"), t, true); });
   },
   setWorld(w) {
@@ -5887,7 +5991,7 @@ const App = {
     const mainPos = evNow && evNow.animalPos ? evNow.animalPos : a.pos;
     const dirt = document.createElement("canvas"); dirt.className = "bg dirt"; Scene.dirt(dirt, a, this.dirt(a.id)); el.appendChild(dirt);
     if (this.festToday()) { const fc = document.createElement("canvas"); fc.className = "bg"; Scene.bunting(fc, 64, 44); el.appendChild(fc); }
-    if (this.keeper(a.id)) {   // Pfleger Mio kommt ab und zu mit der Schubkarre vorbei (vorne am Zaun entlang)
+    if (this.keeper(a.id) && big) {   // im großen Gehege-Fenster: Pfleger Mio kommt ab und zu mit der Schubkarre vorbei
       ["mio_cart_a", "mio_cart_b"].forEach((n, k) => { const c = Pix.el(n, "keeper-mio " + (k ? "alt-b" : "alt-a"), -26, 31, 64, 44); el.appendChild(c); });
     }
     if (a.id === "tiger" && this.formOf("tiger") === "fable") {   // ab und zu zuckt ein Blitz aus der Wolke, der Himmel blitzt kurz auf
@@ -5904,7 +6008,7 @@ const App = {
       else el.appendChild(Pix.el(toy.sprite, "toy", toy.rest[0], toy.rest[1], 64, 44));
     }
     if (!a.trop) this.paintDeco(el, a);
-    if (!opts.play && !a.trop) this.paintVisitorsEnc(el, a);
+    if (!opts.play) this.paintVisitorsEnc(el, a);
     el.classList.toggle("trop-cold", !!a.trop && this.dirt(a.id) > 0);
     if (this.sad(a.id) && !opts.play) {
       // traurig: sitzt da und weint
@@ -6211,12 +6315,12 @@ const App = {
       <section class="card" id="shop-friends">
         <div class="card-title title-row"><span>🐾 New friends <small class="ct-de">Neue Freunde</small></span><span class="pill gold">⭐ ${A.wallet} XP</span></div>
         <p class="small"><em>Give your animals a friend!</em> · Schenk einem Tier einen Freund. Dann brauchst du jeden Tag 2 Futter für das Gehege. Nur wo zwei Tiere wohnen, kann ein Tierbaby einziehen. Jeder weitere Freund kostet ${FRIEND_STEP} XP mehr.</p>
-        ${ANIMALS.map(a => {
-          const here = A.unlocked.includes(a.id), has = here && this.hasFriend(a.id);
+        ${ANIMALS.concat(this.tropIds().map(id => this.animal(id))).map(a => {
+          const here = A.unlocked.includes(a.id) || !!a.trop, has = here && this.hasFriend(a.id);
           if (!here) return this.lockedRow();   // Tiere, die noch nicht im Zoo wohnen, bleiben geheim
           const fr = this.fa(a.id).friend, frEn = fr.en[0].toUpperCase() + fr.en.slice(1);
           return `<div class="food-row"><span class="food-ico" data-formico="${a.id}"></span>
-            <div class="food-txt"><b>${U.esc(frEn)}</b><span>${U.esc(fr.name)} · ${has ? "✓ wohnt schon im Zoo" : this.babyWaiting(a.id) ? "🍼 ein Baby wartet schon!" : "zieht sofort ein"}</span></div>
+            <div class="food-txt"><b>${U.esc(frEn)}</b><span>${U.esc(fr.name)} · ${has ? (a.trop ? "✓ wohnt schon im Tropenhaus" : "✓ wohnt schon im Zoo") : this.babyWaiting(a.id) ? "🍼 ein Baby wartet schon!" : "zieht sofort ein"}</span></div>
             ${has ? `<span class="have">💕</span>` : `<button class="buy" data-buyfriend="${a.id}" ${A.wallet >= this.friendPrice(a.id) ? "" : "disabled"}>⭐ ${this.friendPrice(a.id)}</button>`}</div>`;
         }).join("")}
       </section>
@@ -6388,6 +6492,7 @@ const App = {
     app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { Sound.play("tap"); this.view = b.dataset.go; this.render(); });
     app.querySelectorAll("[data-enc]").forEach(b => b.onclick = () => { Sound.play("tap"); this.openEnc(b.dataset.enc); });
     app.querySelectorAll("[data-world]").forEach(b => b.onclick = () => this.setWorld(b.dataset.world));
+    if (this.view === "zoo") KeeperTour.ensure();
     app.querySelectorAll("[data-tropen]").forEach(b => b.onclick = () => { Sound.play("tap"); this.tropenInfo(+b.dataset.tropen); });
     app.querySelectorAll("[data-tropengate]").forEach(el => TropenGate.draw(el));
     if (this.view === "zoo" && !app.dataset.swipe) {   // Wischen zwischen Zoo und Tropenhaus (nur deutlich waagerecht)
@@ -6618,7 +6723,7 @@ const App = {
         if (this.babyWaiting(id)) return `<div class="row"><div class="row-txt">🍼 ${this.bi(`Ein ${this.fBaby(b).name} wartet auf dich! Es kommt, sobald ${a.friend.ein} einzieht.`, `A ${this.fBaby(b).en} is waiting! It comes as soon as ${a.friend.en} moves in.`)}</div>
           ${this.bbtn("data-tofriend", "🐾 Zu den neuen Freunden", "Go to new friends", "")}</div>`;
         return `<div class="row"><div class="row-txt">🍼 ${this.bi(`Hier kann ein ${this.fBaby(b).name} einziehen.`, `A ${this.fBaby(b).en} can move in here.`)}</div><p class="small baby-goal">${this.babyGoalText(b)}${this.hasFriend(id) ? "" : ` · 🐾 ${a.friend.ein[0].toUpperCase() + a.friend.ein.slice(1)} muss auch einziehen`}</p></div>`; })()}
-      ${this.seasonDecos().length ? (() => { const s = this.season(), items = this.seasonDecos(), c = items.filter(it => this.hasDeco(it.id, id)).length;
+      ${this.seasonDecos().length && !a.trop ? (() => { const s = this.season(), items = this.seasonDecos(), c = items.filter(it => this.hasDeco(it.id, id)).length;
         return `<div class="row"><div class="row-txt">🎨 ${this.bi(`${s.name}-Deko: ${c} von ${items.length}`, `${s.en[0].toUpperCase() + s.en.slice(1)} decorations: ${c} of ${items.length}`)}</div>
           ${c < items.length ? this.bbtn("data-todeco", "Im Shop schmücken", "Decorate in the shop", "") : ""}</div>`; })() : ""}
       <button class="btn ghost bi-btn" data-close><span>Close</span><em class="en">Schließen</em></button>`);
@@ -7216,12 +7321,12 @@ const App = {
      Nur VOR dem Gehege (Füße ganz unten, außerhalb des Zauns). Reine CSS-Animation, kein Timer. */
   paintVisitorsEnc(el, a) {
     if (!this.zooOpen()) return;
-    const k = this.A.unlocked.indexOf(a.id), n = this.ticketWords().n;
+    const k = this.careIds().indexOf(a.id), n = this.ticketWords().n;
     if (k < 0) return;
-    [10 + 12 * k, 60 + 12 * k].forEach((need, j) => { if (n >= need) this.encWalker(el, k, j); });
+    [10 + 12 * k, 60 + 12 * k].forEach((need, j) => { if (n >= need) this.encWalker(el, k, j, !!a.trop); });
   },
-  encWalker(el, k, j) {
-    const r = Pix.rng("ev" + k + "_" + j), winter = ["winter", "late"].includes(this.look()) || this.season().id === "xmas";
+  encWalker(el, k, j, indoor) {
+    const r = Pix.rng("ev" + k + "_" + j), winter = !indoor && (["winter", "late"].includes(this.look()) || this.season().id === "xmas");
     const kid = r() < 0.35, base = (kid ? "kid5" : "visitor6") + (winter ? "_w" : "");
     const map = { H: VIS_HAIR[Math.floor(r() * VIS_HAIR.length)], S: VIS_SKIN[Math.floor(r() * VIS_SKIN.length)], B: VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)] };
     if (winter) { map.H = VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)]; map.C = VIS_CLOTH[Math.floor(r() * VIS_CLOTH.length)]; }
@@ -7389,11 +7494,11 @@ const App = {
   },
   friendPrice(id) {
     if (FRIENDS[id].price) return FRIENDS[id].price;
-    return FRIEND_PRICE + FRIEND_STEP * ANIMALS.filter(a => !FRIENDS[a.id].price && this.hasFriend(a.id)).length;
+    return FRIEND_PRICE + FRIEND_STEP * ANIMALS.concat(TROPEN).filter(a => !FRIENDS[a.id].price && this.hasFriend(a.id)).length;
   },
   buyFriend(id) {
     const A = this.A, price = this.friendPrice(id);
-    if (A.wallet < price || !A.unlocked.includes(id) || this.hasFriend(id)) return;
+    if (A.wallet < price || !this.careIds().includes(id) || this.hasFriend(id)) return;
     A.wallet -= price; A.animals[id].friend = true;
     // falls heute schon gefüttert: der Neue hat auch gegessen (keine Strafe beim Kauf)
     A.friendWelcome = (A.friendWelcome || []).concat(id);
