@@ -730,13 +730,71 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 .gate-scene .mio-f.alt-b { animation: altB .36s steps(1) infinite; }
 .dlg-title.small-title { font-size: 16px; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .gate-scene .firework, .gate-scene .carousel.alt-b, .gate-scene .mio-f.alt-b { display: none; } .gate-scene .mio-walk, .gate-scene .mio-g { animation: none !important; } .gate-scene .mio-g:last-child { opacity: 1; } }
+
+/* Welten: Zoo / Tropenhaus */
+.world-arrow { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px;
+  border: 3px solid #2f7232; background: linear-gradient(90deg, #e9f7df, #c9ecb8); color: #24461f; font-weight: 800; font-size: 16px; }
+.world-arrow b { font-size: 26px; line-height: 1; }
+.world-arrow small { font-weight: 600; font-size: 12px; color: #4a6a3f; margin-left: 4px; }
+.world-arrow.back { border-color: #8a5a32; background: linear-gradient(90deg, #f6e8cf, #fbf3e4); color: #4a3226; }
+.enc.tropen .scene, .dialog .scene.fogged { position: relative; overflow: hidden; }
+.tropen-img { width: 100%; height: 100%; display: block; image-rendering: pixelated; object-fit: cover; }
+.scene.fogged .tropen-img { filter: blur(1.6px) saturate(.75) brightness(1.08); }
+.scene.fogged::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), rgba(230,247,244,.35)); pointer-events: none; }
+.fog-lock { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; z-index: 2; filter: drop-shadow(0 1px 0 #fff); }
+.enc.tropen.next { outline: 3px dashed #e0a92a; outline-offset: -3px; }
+.tropen-gate .scene { position: relative; overflow: hidden; }
+.tropen-sign { position: absolute; left: 34.4%; top: 39%; width: 31.2%; height: 12.5%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font); font-size: clamp(7px, 2.2vw, 11px); color: #4a3226; pointer-events: none; letter-spacing: .5px; white-space: nowrap; }
+.butterfly { position: absolute; width: 2.5%; aspect-ratio: 1; background: #ff9db0; border-radius: 50% 50% 0 50%; pointer-events: none; animation: flutter 9s ease-in-out infinite; z-index: 3; }
+.butterfly.b1 { background: #ffe14d; animation-duration: 12s; animation-delay: -4s; }
+.butterfly.b2 { background: #7cc4ef; animation-duration: 10s; animation-delay: -7s; }
+@keyframes flutter { 0% { left: 8%; top: 70%; transform: scaleX(1); } 25% { left: 30%; top: 60%; transform: scaleX(.4); } 50% { left: 70%; top: 78%; transform: scaleX(1); }
+  75% { left: 88%; top: 62%; transform: scaleX(.4); } 100% { left: 8%; top: 70%; transform: scaleX(1); } }
+/* Pfleger Mio mit Schubkarre: kommt ab und zu vorne am Zaun entlang */
+.scene .keeper-mio { pointer-events: none; }
+.scene .keeper-mio.alt-a { animation: keeperWalk 24s linear infinite, keeperA .4s steps(1) infinite; }
+.scene .keeper-mio.alt-b { animation: keeperWalk 24s linear infinite, keeperB .4s steps(1) infinite; }
+@keyframes keeperWalk { 0% { transform: translateX(0); opacity: 1; } 30% { transform: translateX(380%); opacity: 1; } 30.1% { opacity: 0; } 100% { opacity: 0; transform: translateX(380%); } }
+@keyframes keeperA { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes keeperB { 0% { visibility: hidden; } 50% { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .butterfly, .scene .keeper-mio { display: none; } }
+
+/* v1.70: Tropenhaus lebt */
+.scene.trop-cold canvas.bg:first-child { filter: saturate(.55) brightness(.97) hue-rotate(-8deg); }
+.trop-mist { position: absolute; inset: 0; pointer-events: none; z-index: 70; overflow: hidden; }
+.trop-mist i { position: absolute; width: 1.6%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.75); animation: mistUp 5s linear infinite; }
+@keyframes mistUp { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .8; } 100% { transform: translateY(-260%); opacity: 0; } }
+.enc.tropen.ready { outline-color: #2f9a4a; outline-style: solid; animation: readyPulse 1.6s ease-in-out infinite; }
+@keyframes readyPulse { 50% { outline-color: #9be07a; } }
+.mio-run .run-steam { position: absolute; width: 18%; image-rendering: pixelated; left: 70%; top: -10%; animation: steamUp 1s linear infinite; opacity: 0; }
+.mio-run .run-steam.s1 { animation-delay: .33s; left: 78%; }
+.mio-run .run-steam.s2 { animation-delay: .66s; left: 74%; }
+@keyframes steamUp { 0% { transform: translateY(0) scale(.8); opacity: .9; } 100% { transform: translateY(-120%) scale(1.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .trop-mist, .mio-run .run-steam { display: none; } .enc.tropen.ready { animation: none; } }
+
+/* v1.71: Fleiß-Zähler nach der Lektion und im Lehrkräfte-Bereich */
+.fl-sum .small { font-weight: 500; }
+.t-rev { margin: 10px 0; padding: 8px 10px; border-radius: 10px; background: #f6efe0; }
+.t-revlog { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 6px 0; }
+.t-revlog span { display: flex; flex-direction: column; align-items: center; background: #fff; border-radius: 6px; padding: 3px 0; font-size: 12px; }
+.t-revlog em { font-style: normal; color: #7a6a55; font-size: 10px; }
+
+/* v1.71: Hinweis, wenn das Speichern nicht klappt */
+#save-warn { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 9999; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  background: #fff3d6; border: 3px solid #d94848; border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); color: #4a3226; font-size: 14px; }
+#save-warn .sw-mio { width: 48px; flex: none; }
+#save-warn .sw-txt { flex: 1 1 200px; }
+#save-warn .btn { flex: 1 1 100%; }
+#save-warn.shake { animation: swShake .4s; }
+@keyframes swShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.68";
+const APP_VERSION = "1.71";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -1296,7 +1354,20 @@ const Store = {
     // höchster je gesehener Tag (wird die Handy-Uhr zurückgestellt, zählt nichts für die Stufen)
     if (!(this.data.maxDay >= U.today())) this.data.maxDay = Math.max(this.data.maxDay || 0, U.today());
   },
-  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* kein Speicher verfügbar */ } },
+  /* Speichern nach jeder Aktion – sofort. v1.71: danach wird nachgelesen, ob es wirklich angekommen ist.
+     Klappt es nicht (z. B. iPhone-Speicher voll), erscheint ein deutlicher Hinweis statt stillem Datenverlust. */
+  ok: true,
+  save() {
+    let ok = false;
+    try {
+      const str = JSON.stringify(this.data);
+      localStorage.setItem(this.key, str);
+      const back = localStorage.getItem(this.key);
+      ok = back !== null && back.length === str.length;
+    } catch (e) { ok = false; }
+    if (ok !== this.ok) { this.ok = ok; if (typeof SaveWarn !== "undefined") SaveWarn.show(!ok); }
+    return ok;
+  },
   reset() { this.data = this.defaults(); this.save(); },
   w(id) {
     let s = this.data.words[id];
@@ -1469,13 +1540,26 @@ const Plan = {
     // Aber jedes Wort höchstens einmal pro Tag (getrennt für Bedeutung und Rechtschreibung): Pauken am Stück bringt nichts extra.
     const d = Store.data, t = U.today(), key = w.id + "|" + part;
     if (!d.revSeen || d.revSeen.day !== t) d.revSeen = { day: t, k: {} };
-    if (!d.revSeen.k[key]) { d.revSeen.k[key] = 1; d.reviewsDone = this.reviewsDone() + 1; }
+    if (!d.revSeen.k[key]) { d.revSeen.k[key] = 1; d.reviewsDone = this.reviewsDone() + 1; r.fl = true; this.logRev(1); }
     Store.save();
     if (r.counted && ok && part === "s" && (type === "spell_tiles" || type === "spell_gap") && this.spellMeaning() && this.isDueNow(w, "m")) {
       const r2 = this.reviewOne(w, true, "m", true);
       r.alsoM = r2; r.sits = r.sits || r2.sits;
     }
     return r;
+  },
+  /* Tagesprotokoll des Fleiß-Zählers (letzte 14 Tage) – zum Nachsehen im Lehrkräfte-Bereich */
+  logRev(n) {
+    const d = Store.data, t = U.today(), L = d.revLog = d.revLog || {};
+    L[t] = (L[t] || 0) + n;
+    Object.keys(L).forEach(k => { if (+k < t - 13) delete L[k]; });
+  },
+  /* Lehrkräfte: Zähler von Hand korrigieren (z. B. Nachtrag), wird mit Datum festgehalten */
+  adjustReviews(n) {
+    const d = Store.data, t = U.today();
+    d.reviewsDone = Math.max(0, this.reviewsDone() + n);
+    d.revAdj = (d.revAdj || []).concat({ day: t, n }).slice(-20);
+    Store.save();
   },
   reviewOne(w, ok, part, silent) {
     const s = Store.w(w.id), t = U.today();
@@ -1655,6 +1739,11 @@ const Sound = {
       else if (name === "trumpet") { this.tone(233, 0, .22, "sawtooth", .09); this.tone(311, .18, .22, "sawtooth", .09); this.tone(466, .38, .55, "sawtooth", .11); }
       else if (name === "sweep") { [880, 660, 990, 740, 1100, 820].forEach((f, i) => this.tone(f, i * .12, .1, "sine", .05)); }
       else if (name === "roar") { this.tone(98, 0, .5, "sawtooth", .12); this.tone(82, .12, .6, "sawtooth", .1); this.tone(110, .02, .35, "square", .04); }
+      else if (name === "snap") { this.tone(180, 0, .06, "square", .12); this.tone(120, .05, .08, "square", .1); }
+      else if (name === "hiss") { [0, .05, .1, .15, .2].forEach((d, i) => this.tone(2400 + i * 150, d, .06, "sawtooth", .025)); }
+      else if (name === "zip") { [600, 900, 1300, 1800].forEach((f, i) => this.tone(f, i * .025, .05, "sine", .07)); }
+      else if (name === "squawk") { this.tone(1100, 0, .09, "sawtooth", .06); this.tone(900, .1, .12, "sawtooth", .06); this.tone(1250, .24, .14, "sawtooth", .05); }
+      else if (name === "bell") { this.tone(1568, 0, .5, "sine", .09); this.tone(2093, .02, .4, "sine", .04); }
       else if (name === "coin") { this.tone(988, 0, .08, "square", .07); this.tone(1319, .07, .18, "square", .07); }
     } catch (e) {}
   }
@@ -2038,6 +2127,7 @@ const Lesson = {
       if (item.review && !st.firstDone[w.id + item.part]) {
         st.firstDone[w.id + item.part] = true;
         const r = Plan.reviewResult(w, ok, item.part, item.type);
+        if (r.fl) st.flN = (st.flN || 0) + 1; else st.flSkip = (st.flSkip || 0) + 1;
         if (r.counted) { info.stage = Object.assign({ part: item.part }, r); if (ok && r.to > r.from) st.stageUps = (st.stageUps || 0) + 1; if (r.sits) st.sitsNow = (st.sitsNow || 0) + 1; }
         st.reviewed.set(w.id, ok);
       }
@@ -2179,6 +2269,7 @@ const Lesson = {
         <div class="stat"><b>${st.learnedNow.length}</b><span>neue Wörter</span></div>
       </div>
       ${st.stageUps ? `<div class="stage-sum">⭐ ${st.stageUps} ${st.stageUps === 1 ? "Stufe" : "Stufen"} höher${st.sitsNow ? ` · 🏅 ${st.sitsNow} ${st.sitsNow === 1 ? "Wort sitzt" : "Wörter sitzen"} jetzt` : ""}</div>` : ""}
+      ${st.flN || st.flSkip ? `<div class="stage-sum fl-sum">🔁 <b>+${st.flN || 0} ${st.flN === 1 ? "Wiederholung" : "Wiederholungen"}</b> · jetzt ${Plan.reviewsDone()}${st.flSkip ? `<br><span class="small">${st.flSkip} ${st.flSkip === 1 ? "Wort hattest" : "Wörter hattest"} du heute schon – ${st.flSkip === 1 ? "das zählt" : "die zählen"} morgen wieder.</span>` : ""}</div>` : ""}
       ${refreshed.length ? `<div class="refreshed"><div class="ref-title">Wörter, die wir heute aufgefrischt haben:</div>
         <div class="chips">${refreshed.map(w => `<span class="chip">${U.esc(w.en)}</span>`).join("")}</div></div>` : ""}
       ${this.opts.finishExtra ? this.opts.finishExtra(st) : ""}
@@ -2557,6 +2648,7 @@ const Engine = {
   init(opts) {
     Data.load(VOCAB_SETS);
     Store.load(opts.storageKey);
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* nicht unterstützt */ }   // Browser bitten, die Daten nicht aufzuräumen
     Plan.spreadAfterBreak();
     Plan.stampReached5();
     Speech.init();
@@ -3068,6 +3160,106 @@ const SPR = {
     "..kkk.kkk..."]
 };
 
+/* v1.70: Tropenhaus-Tiere – eigene Farbpalette, Bewegungsbilder, Spielzeug, Futter-Symbole, Gehege-Hintergründe */
+const TPAL = {"k": "#2a2130", "w": "#ffffff", "W": "#f1ece2", "b": "#3b2a20", "B": "#5a3a24", "r": "#c8502a", "R": "#8f3a1e", "o": "#e8822e", "O": "#f2a33a", "y": "#f4cf4f", "Y": "#c99a2e", "g": "#c9ced6", "G": "#8a909c", "d": "#4a4a52", "D": "#26262c", "L": "#4f9e3f", "l": "#2f7232", "m": "#8fcf5a", "c": "#f2e3a0", "p": "#ff9db0", "E": "#3a8fd0", "e": "#7cc4ef", "v": "#d94848", "V": "#a8323a", "t": "#3fb39a", "T": "#2a8f7a", "a": "#b9c98a", "A": "#7a8a4a", "n": "#c08a4e", "N": "#8a5a32", "u": "#6a4a8a", "q": "#6f9e80", "Q": "#a8d0b8", "h": "#a8793e", "H": "#7a4b2a"};
+const TROP_SPR = {
+  redpanda: [".k....k...............", "kwk..kwk..............", "krk.kkrk..............", ".kkkrkk...............", ".kwrrwrk.........kkkk.", ".krkrrrkkk....kkkrccck", "kkwwwwrkrrkkkkcrcrccck", ".kwwwwrkrrrrrkcrcrccck", "..kkwkkrrrrrrkcrccckk.", "...kkrrrrrrrrkrrkkk...", "...kDDDDDDDDDkkk......", "...kkkkDDDkkkk........", "...kDDkkkkDDk.........", "....kk....kk.........."],
+  redpanda_w: [".k....k...............", "kwk..kwk..............", "krk.kkrk..............", ".kkkrkk...............", ".kwrrwrk.........kkkk.", ".krkrrrkkk....kkkrccck", "kkwwwwrkrrkkkkcrcrccck", ".kwwwwrkrrrrrkcrcrccck", "..kkwkkrrrrrrkcrccckk.", "...kkrrrrrrrrkrrkkk...", "..kkDDDDDDDDDkkk......", "..kDkkkDDDkkkk........", "..kDDkkkkkkDDk........", "...kk......kk........."],
+  redpanda_climb: ["..k.....k..", ".kwk...kwk.", ".kkkkkkkkk.", ".kDkrrrkDk.", "kDkrrrrrk..", "kkrrrrrrrk.", "kDkrrrrrkk.", "kDDkrrrkDDk", ".kkrkkkrkDk", "..krrrrrkDk", ".krrrrrrrkk", "..krrrrrkk.", ".kkrrrrrk..", ".kDkrrrkk..", ".kDDkkkDDk.", "..kkcckDDk.", "...krrkDDk.", "...kccckk..", "...krrrk...", "...kccck...", "...kccck...", "...kccck...", "....kkk...."],
+  redpanda_climb_b: ["..k.....k..", ".kwk...kwk.", ".kkkkkkkkk.", ".kDkrrrkDk.", "..krrrrrkDk", ".krrrrrrrkk", ".kkrrrrrkDk", "kDDkrrrkDDk", "kDkrkkkrkk.", "kDkrrrrrk..", "kkrrrrrrrk.", ".kkrrrrrk..", "..krrrrrkk.", "..kkrrrkDk.", ".kDDkkkDDk.", ".kDDkcckk..", ".kDDkrrk...", "..kkccck...", "...krrrk...", "...kccck...", "...kccck...", "...kccck...", "....kkk...."],
+  redpanda_sleep: [".k.............", "kwk....k.......", "krkkkkkrkkkk...", ".kkrkkRrrRrrk..", "krkkrrkrrrrrrk.", "kwwwrrkrrrrrrrk", "kkkkkkkkkkkkkk.", "krrccrrccrrccrk", "krrccrrccrrccrk", ".kkkkkkkkkkkkk."],
+  panda: ["...k.......k...", "..kDk.kkk.kDk..", ".kDDkkWWWkkDDk.", ".kDkWWWWWWWkDkL", "..kkWWWWWWWkkmL", "..kWWwWWWwWWkm.", "..kWWDWWWDWWkm.", "..kkWWWkWWWkkl.", ".kDDkWWWWWkDDm.", ".kDDkkWWWkkDDm.", "kDDDDkkkkkDDDmk", ".kDDkWWWWWkDDm.", ".kDDkWWWWWkDDm.", ".kkkDkWWWkDkkk.", "kDDDDDkWkDDDDDk", ".kDDDkWWWkDDDk.", "..kkk.kkk.kkk.."],
+  panda_chew: ["...k.......k...", "LLkDk.kkk.kDk..", ".mDDkkWWWkkDDk.", ".mmkWWWWWWWkDk.", "..lkWWWWWWWkk..", "..mmWwWWWwWWk..", "..kmkDWWWDWWk..", "..kmmkWkWWWkk..", ".kDDmDkRWWkDDk.", ".kDDDDkWWkkDDk.", ".kkDDkkkkkDDDDk", ".kWkkWWWWWkDDk.", ".kkkkWWWWWkDDk.", ".kDDDkWWWkDkkk.", "kDDDDDkWkDDDDDk", ".kDDDkWWWkDDDk.", "..kkk.kkk.kkk.."],
+  panda_walk: [".....kkk............", "...kkWkkk...........", "..kWWWWWkkkkkkkk....", ".kWwDWWWWkDWWWWWk.k.", ".kWDDWWWWkDWWWWWWkWk", "kkWWWWWWWkDWWWWWWWk.", ".kkWWWWWkDDWWWWWWWWk", "...kkWkkDDDWWWWWWWk.", "..kDDkDDDDDWWWWWWkDk", "..kDDkkDDDDWWWWWkDDk", "..kDDk.kkkkkkkkkkDDk", "..kDDk..kDDkDDk.kDDk", "...kk....kk.kk...kk."],
+  panda_walk_b: [".....kkk............", "...kkWkkk...........", "..kWWWWWkkkkkkkk....", ".kWwDWWWWkDWWWWWk.k.", ".kWDDWWWWkDWWWWWWkWk", "kkWWWWWWWkDWWWWWWWk.", ".kkWWWWWkDDWWWWWWWWk", "...kkWkkDDDWWWWWWWk.", "...kDkDDDDDWWWWWWkk.", "...kDDkDDDDWWWWWkDk.", "...kDDkkkkkkkkkkDDk.", "...kDDkkDDk.kDDkDDk.", "....kk..kk...kk.kk.."],
+  panda_ball: ["....kkkkk....", "...kWWWWWk...", "..kDWWWWkDk..", ".kDDWWWkDDDk.", "kDDDWWWWkDkWk", "kDDDWWWWDwWWk", "kDDDWWWWWWWWk", "kDDDWWWWWWkWk", "kDDDWWWWWWWWk", ".kDDWWWDDDDk.", "..kDWWWDDDk..", "...kWWWDDk...", "....kkkkk...."],
+  panda_lie: [".........k....k.....", "........kDk..kDk....", ".......kDDDkkDDDk...", ".......kkkkkkkkDk...", ".kkkkkkkDDDDDWWkk...", "kDkWWWWkDDDDDWWWWk..", ".kWWwWwWkDDDDWWWWWk.", ".kWWDWDWkWWWWWWWWWWk", ".kWWWWWWkWWWWWWWWWk.", "..kWWkWkWWWWWWWWWk..", "...kkkkkWWWWWWWkk...", "........kkkkkkk....."],
+  croc: [".....k......................", "....kAk...l..l..l...........", ".kkkkyAkkkkkkAkkkkklkklk....", "kAAAAAAAkAAAAAAAAAAAkkAAklk.", "kAAAAAAAkAAAAAAAAAAAAAkAAAAk", "kawawawakaaaaaaaaaaakkkkkkk.", ".kkkkkkkkkkkkakkkkkkkk......", "......kAAk...k.kAAk.........", ".......kk.......kk.........."],
+  croc_w: [".....k......................", "....kAk...l..l..l...........", ".kkkkyAkkkkkkAkkkkklkkl.....", "kAAAAAAAkAAAAAAAAAAAkkkkklk.", "kAAAAAAAkAAAAAAAAAAAAAkAAAAk", "kawawawakaaaaaaaaaaakkAAkkk.", ".kkkkkkkkkkkkakkkkkkkkkk....", ".......kAAk..kkAAk..........", "........kk.....kk..........."],
+  croc_snap: [".k...........................", "kAkkk........................", ".kAAAkkk.....................", "..kwAAAAk....................", "...kvwAyAk.l..l..l...........", "....vvvAAkkkkkAkkkkklkklk....", "...vvvvvAkAAAAAAAAAAAkkAAklk.", "..kwkwkAkAkAAAAAAAAAAAAkAAAAk", ".kaaaaaaaakaaaaaaaaaakkkkkkk.", ".kaaaaaaaakkkkakkkkkkkk......", "..kkkkkkkkk...k.kAAk.........", "........kk.......kk.........."],
+  croc_swim: [".....kk....................", "....kyAk...................", ".kk.kAAk.k..k..k..k..k..k..", "kAAk.kk.klkklkklkklkklkklk.", "qqqQqqqqqqqqqQqqqqqqqQqqqqq"],
+  croc_swim_b: [".....kk....................", "....kyAk...................", ".kk.kAAk..k..k..k..k..k..k.", "kAAk.kk..klkklkklkklkklkklk", "qqqqQqqqqqqqQqqqqqqqqqQqqqq"],
+  orangutan: ["......kkkkk......", ".....krrrrrk.....", "....koooooook....", "...kkonknknokk...", "..kokonnnnnokok..", "..kokonNNNnokok..", "..kookonnnokook..", "..kokokkkkkokok..", "..kkoorooorookk..", ".kokoooooooookok.", ".kokorooooorokok.", ".krrkoororookrrk.", "koookkoooookkoook", ".kkokokkkkkokokk.", "kBBkkkok.kokkkBBk", ".kkk..k...k..kkk."],
+  orangutan_hang: [".kkk...........", "kBBBk..........", "kBBBk......kkk.", ".kkkk.....kBBBk", ".kook.....kBBBk", ".krrkkkkkkkkkk.", ".kookrrrrrkook.", ".krrkoonookrrk.", ".kokonknknokok.", ".kooknnNnnkook.", ".kokkonnnokkok.", "..kkkkkkkkkkk..", "...korooorok...", "..koooooooook..", "...koooooook...", "...koororook...", "...kkoooookk...", "...kokkkkkok...", "...kook.kook...", "...kook.kook...", "...kook.kook...", "....kk...kk...."],
+  orangutan_hang_b: ["...........kkk.", "..........kBBBk", ".kkk......kBBBk", "kBBBk.....kkkk.", "kBBBk.....kook.", ".kkkkkkkkkkrrk.", ".kookrrrrrkook.", ".krrkoonookrrk.", ".kokonknknokok.", ".kooknnNnnkook.", ".kokkonnnokkok.", "..kkkkkkkkkkk..", "...korooorok...", "..koooooooook..", "...koooooook...", "...koororook...", "...kkoooookk...", "...kokkkkkok...", "...kokokokok...", "...kokokokok...", "...kokokokok...", "....k.k.k.k...."],
+  orangutan_lie: ["...kk.................", "..kBBkkk..........k.k.", "..kBBkook........kokok", "..kkkooookkkkkk.koook.", ".koookoookooorokkooook", "koooookkkooorooookokk.", "koknkokooooroooorok...", "konnnokoooroooorok....", ".koookoooroooorkk.....", "..kkk.kkkkkkkkk......."],
+  orangutan_walk: ["...k..............", ".kkrkk............", "koooook..k........", "kknnookkkokkk.....", "knnnookooooork....", "knNnookoooroook...", ".kkkkkoorooooork..", ".kookorooooorokok.", ".kookkoooorookook.", ".kookokkkokkkkook.", ".kookook.kkookook.", ".kookook.koookoook", "..kk.kk...kkk.kkk."],
+  orangutan_walk_b: ["....k............", "..kkrkk..........", ".koooook..k......", ".kknnookkkokkk...", ".knnnookooooork..", ".knNnookoooroook.", "..kkkkkoorooooork", ".koookorooooorokk", ".koookkoooorookok", ".kook.kkkkokkkkok", ".kook.kookk.kokok", "koook.koook.kokok", ".kkk...kkk...k.k."],
+  chameleon: ["...kk.............", "..kLLkkkkkk.......", ".kLLLLkmmmmkk.....", "kLLLyLkmmmmmmk....", "kLLLkLkLLyLLLkkk..", ".klLLLkLyLLLykLLk.", "..kkkkLyLLLkkLkkLk", ".....kkkkkkLkk.kLk", "......k....kLkkkLk", "............kLLLk.", ".............kkk.."],
+  chameleon_w: ["...kk.............", "..kLLkkkkkk.......", ".kLLLLkmmmmkk.....", "kLLLyLkmmmmmmk....", "kLLLkLkLLyLLLkkk..", ".klLLLkLyLLLykLLk.", "..kkkkLyLLLkkLkkLk", "....kLkkkkkkLk.kLk", ".....k.....kkkkkLk", "............kLLLk.", ".............kkk.."],
+  chameleon_tongue: ["...............kk.............", "..............kLLkkkkkk.......", ".............kLLLLkmmmmkk.....", "............kLLLyLkmmmmmmk....", ".p..........kLLLkLkLLyLLLkkk..", "pppppppppppppplLLLkLyLLLykLLk.", ".p............kkkkLyLLLkkLkkLk", ".................kkkkkkLkk.kLk", "..................k....kLkkkLk", "........................kLLLk.", ".........................kkk.."],
+  chameleon_o: ["...kk.............", "..kookkkkkk.......", ".kooookOOOOkk.....", "kooovokOOOOOOk....", "koookokoovoookkk..", ".kRoookovooovkook.", "..kkkkovoookkokkok", ".....kkkkkkokk.kok", "......k....kokkkok", "............koook.", ".............kkk.."],
+  chameleon_o_w: ["...kk.............", "..kookkkkkk.......", ".kooookOOOOkk.....", "kooovokOOOOOOk....", "koookokoovoookkk..", ".kRoookovooovkook.", "..kkkkovoookkokkok", "....kokkkkkkok.kok", ".....k.....kkkkkok", "............koook.", ".............kkk.."],
+  chameleon_o_tongue: ["...............kk.............", "..............kookkkkkk.......", ".............kooookOOOOkk.....", "............kooovokOOOOOOk....", ".p..........koookokoovoookkk..", "ppppppppppppppRoookovooovkook.", ".p............kkkkovoookkokkok", ".................kkkkkkokk.kok", "..................k....kokkkok", "........................koook.", ".........................kkk.."],
+  chameleon_t: ["...kk.............", "..kttkkkkkk.......", ".kttttkeeeekk.....", "ktttwtkeeeeeek....", "ktttktkttwtttkkk..", ".kTtttktwtttwkttk.", "..kkkktwtttkktkktk", ".....kkkkkktkk.ktk", "......k....ktkkktk", "............ktttk.", ".............kkk.."],
+  chameleon_t_w: ["...kk.............", "..kttkkkkkk.......", ".kttttkeeeekk.....", "ktttwtkeeeeeek....", "ktttktkttwtttkkk..", ".kTtttktwtttwkttk.", "..kkkktwtttkktkktk", "....ktkkkkkktk.ktk", ".....k.....kkkkktk", "............ktttk.", ".............kkk.."],
+  chameleon_t_tongue: ["...............kk.............", "..............kttkkkkkk.......", ".............kttttkeeeekk.....", "............ktttwtkeeeeeek....", ".p..........ktttktkttwtttkkk..", "ppppppppppppppTtttktwtttwkttk.", ".p............kkkktwtttkktkktk", ".................kkkkkktkk.ktk", "..................k....ktkkktk", "........................ktttk.", ".........................kkk.."],
+  chameleon_go: ["...kk.............", "..koLkkkkkk.......", ".koLoLkmOmOkk.....", "koLoyokOmOmOmk....", "kLoLkLkLoyoLokkk..", ".kloLokoyoLoykLok.", "..kkkkoyoLokkLkkok", ".....kkkkkkokk.kLk", "......k....kokkkok", "............koLok.", ".............kkk.."],
+  chameleon_gt: ["...kk.............", "..ktLkkkkkk.......", ".ktLtLkmemekk.....", "ktLtytkemememk....", "kLtLkLkLtytLtkkk..", ".kltLtktytLtykLtk.", "..kkkktytLtkkLkktk", ".....kkkkkktkk.kLk", "......k....ktkkktk", "............ktLtk.", ".............kkk.."],
+  tr_fly: ["e.e", ".D."],
+  snake: ["..........kkkk...", ".........kktktk.v", ".........kktttvv.", "........kttkkk..v", ".....kkkktttk....", "....kttktttk.....", "..kkttytkkkkk....", ".ktkyttttytktk...", "kyttkttyttkyttk..", ".kttykkkkktttk...", "..kkTTTyTTTkk....", "....kkkkkkk......"],
+  snake_t: ["..........kkkk...", ".........kktktk..", ".........kkttt...", "........kttkkk...", ".....kkkktttk....", "....kttktttk.....", "..kkttytkkkkk....", ".ktkyttttytktk...", "kyttkttyttkyttk..", ".kttykkkkktttk...", "..kkTTTyTTTkk....", "....kkkkkkk......"],
+  snake_s: ["..............kkkkkkk....", ".............kttttyttk...", "...........kkyTTTTTTTtkk.", "...kkkkkkkkttTkkkkkkkTtyk", "v.ktktttkttTTk.......kTTk", ".vvtttttkTTkk.........kk.", "v..kkkkkkkk.............."],
+  snake_s_b: [".........kkkkkkk.......", "........ktyttttyk......", "......kktTTTTTTTtkk....", ".kkkkkttTkkkkkkkTttkkk.", "ktktttkTk.......kTTtytk", "ktttttkk.........kkTTTk", ".kkkkk.............kkk."],
+  snake_rear: ["........k......", "......kktkk....", ".....ktkttkk...", ".....ktttttk...", "......kktkk....", ".......kvtk....", ".......kvtk....", ".......vcvyk...", "........kttk...", "........cttk...", "........ktyk...", "........kctk...", ".......kttk....", "....kkktykk....", "..kkttkttktkk..", ".kttttykkttytk.", "ktttyttttyttttk", ".kyTTTTyTTTTyk.", "..kkTyTTTTykk..", "....kkkkkkk...."],
+  snake_rear_t: ["........k......", "......kktkk....", ".....ktkttkk...", ".....ktttttk...", "......kktkk....", ".......kktk....", ".......kttk....", "........ctyk...", "........kttk...", "........cttk...", "........ktyk...", "........kctk...", ".......kttk....", "....kkktykk....", "..kkttkttktkk..", ".kttttykkttytk.", "ktttyttttyttttk", ".kyTTTTyTTTTyk.", "..kkTyTTTTykk..", "....kkkkkkk...."],
+  tapir: ["........kk.............", ".......kWDk............", "......kkkDkkkkkkkk.....", "...kkkDDDkkDWWWWWWkk...", ".kkDDDwkDDkDWWWWWWWDk..", "kDDDDDDDDDkDWWWWWWWDDk.", "kDDDDDDDDDkDWWWWWWWDDDk", "kdkkkkDDDkDDWWWWWWWDDk.", ".k....kkkDDDWWWWWWWDkk.", "......kDDkkDDDDDDDkkDk.", "......kDDkkkkkkkkkkDDk.", "......kDDkkDDk.kDDkDDk.", ".......kk..kk...kk.kk.."],
+  tapir_w: ["........kk.............", ".......kWDk............", "......kkkDkkkkkkkk.....", "...kkkDDDkkDWWWWWWkk...", ".kkDDDwkDDkDWWWWWWWDk..", "kDDDDDDDDDkDWWWWWWWDDk.", "kDDDDDDDDDkDWWWWWWWDDDk", "kdkkkkDDDkDDWWWWWWWDDk.", ".k....kkkDDDWWWWWWWDk..", ".......kDkkDDDDDDDkkk..", ".......kDDDkkkkkkkDDk..", ".......kDDDDk...kDDDk..", "........kkkk.....kkk..."],
+  tapir_sniff: [".k......kk.............", "kdk....kWDk............", "kDDk..kkkDkkkkkkkk.....", ".kDDkkDDDkkDWWWWWWkk...", "..kDDDwkDDkDWWWWWWWDk..", "...kkDDDDDkDWWWWWWWDDk.", "....kDDDDDkDWWWWWWWDDDk", ".....kDDDkDDWWWWWWWDDk.", "......kkkDDDWWWWWWWDkk.", "......kDDkkDDDDDDDkkDk.", "......kDDkkkkkkkkkkDDk.", "......kDDkkDDk.kDDkDDk.", ".......kk..kk...kk.kk.."],
+  tapir_bath: ["........kk.............", ".......kWDk............", "......kkkDkkkkkkkk.....", "...kkkDDDkkDWWWWWWkk...", ".kkDDDwkDDkDWWWWWWWDk..", "kDDDDDDDDDkDWWWWWWWDDk.", "kDDDDDDDDDkDWWWWWWWDDDk", "NNNNNNNNNNNNNNNNNNNNNN.", ".N....NNNNNNNNNNNNNNNN."],
+  tr_logfront: ["hhhhhhhhhhhhhhbb", "HHHHHHHHHHHHHHbb", "HHHHHHHHHHHHHHbb", "HHHHHHHHHHHHHHbb", "HHHHHHHHHHHHHHHb"],
+  tr_mud: ["...B......B.......B.....B..", "NNNNNNNNNNNNNNNNNNNNNNNNNNN", "......B........B..........."],
+  tr_mud_b: [".....B.......B.......B.....", "NNNNNNNNNNNNNNNNNNNNNNNNNNN", "..B................B......."],
+  parrot: ["....kk....", "...kvvk...", "..kvwkvk..", ".kGkvvvk..", "kGdkvvvk..", ".kkkvvkyk.", "..kvkkyyyk", "..kvkEEEEk", "..kvkEEEEk", "..kvkEEEEk", "...kkEEEEk", "....dkdEk.", "....kkkk..", "....kEEk..", "....kEEk..", "....kvvk..", "....kvvk..", "....kvvk..", ".....kvk..", "......k..."],
+  parrot_bob: ["....kk.....", "...kvvk....", "..kvwkvk...", ".kGkvvvkk..", "kGdkvvvkyk.", ".kkkvvkyyyk", "...kkkEEEEk", "...kvkEEEEk", "...kvkEEEEk", "....kkEEEEk", "....kdkdEk.", ".....kkkk..", ".....kEEk..", ".....kEEk..", ".....kvvk..", ".....kvvk..", ".....kvvk..", "......kk..."],
+  parrot_fly: ["..........k..........", ".........kEkk........", "........kEEEEk.......", "........kEEEEk.......", "........kEEEk........", ".......kEEEEk........", "....k..kyyyyk........", "...kvk.kyyyk.........", ".kkwkvkyyyykk........", "kGkvvvvkkkkvvkkkkkk..", "kdkvvvkvvvvvvvkEvvvk.", ".k.kvkvvvvvvvkEEvvvvk", "....k.kkvvvkkkkkkkkk.", "........kkk.........."],
+  parrot_fly_b: ["....k................", "...kvk..kkk..........", ".kkwkvkkvvvkk........", "kGkvvvvkkkkvvkkkkkk..", "kdkvvvkyyyykvvkEvvvk.", ".k.kvkvkyyykvkEEvvvvk", "....k.kkyyyykkkkkkkk.", ".......kEEEEk........", "........kEEEk........", "........kEEEEk.......", ".........kEkk........", "..........k.........."],
+  tr_hello: [".kkkkkkkkkkkkkkkkkkkkkkkkk.", "kwwwwwwwwwwwwwwwwwwwwwwwwwk", "kwwuwuwuuuwuwwwuwwwuuuwuwwk", "kwwuwuwuwwwuwwwuwwwuwuwuwwk", "kwwuuuwuuwwuwwwuwwwuwuwuwwk", "kwwuwuwuwwwuwwwuwwwuwuwwwwk", "kwwuwuwuuuwuuuwuuuwuuuwuwwk", "kwwwwwwwwwwwwwwwwwwwwwwwwwk", ".kkkwkkkkkkkkkkkkkkkkkkkkk.", "..kwk......................", "...k......................."],
+  tr_ball: ["...kk...", "..kyyk..", ".kvyyEk.", "kvvyyEEk", "kvvyyEEk", ".kvyyEk.", "..kyyk..", "...kk..."],
+  tr_icecake: [".kkvkkOkk.", "kwwwwwwwwk", "keeeeeeeek", "keeeveeeek", "keyeeeeOek", "keeeeeeeek", ".kkkkkkkk."],
+  tr_coconut: [".kkkk.", "kNNNNk", "kbBbBk", "kBbBBk", "kBBBBk", ".kkkk."],
+  tr_soapbubble: [".ee.", "ew.e", "e..e", ".ee."],
+  tr_pop: ["w...w", "..e..", ".e.e.", "..e..", "w...w"],
+  tr_bubblewand: ["......k..", ".....kOk.", "....kOwOk", "....kOOOk", "...knkOk.", "..knk.k..", ".knk.....", "knk......", ".k......."],
+  tr_heatrock: ["......k......", "..kkkkOkkkk..", ".kOOOOOOOOOk.", "kgggooooogggk", "kgggggggggggk", ".kgggggggggk.", "..kkkkgkkkk..", "......k......"],
+  tr_heatglow: ["...y...", "O.....O"],
+  tr_sprinkler: [".kkkkkk.", "kEEEEEEk", ".kkkkkk.", "..kGGk..", "..kGGk..", "..kGGk..", "..kGGk..", "...kk..."],
+  tr_spray: ["...e......", "....w.e...", ".e........", "........e.", "e.........", ".........e"],
+  tr_spray_b: ["....w..e...", "..e..e.....", ".........e.", "e..........", "..........e"],
+  tr_bell: ["..kG..", ".kyyk.", ".kyyk.", "kyyyYk", "kyyyYk", ".kkkk.", "...Y.."],
+  tr_notes: [".uu....", ".u...uu", ".u...u.", "uu...u.", "....uu."],
+  bamboo: [".kk....", "kmmk.k.", "kmmkkLk", "kllkLk.", "kmkLk..", "kmmk...", "kllk...", "kmmk...", "kmmk...", ".kk...."],
+  fruit: ["..Ll.....", ".kkkk.k..", "kwvvvkyk.", "kvvvkyyyk", "kvvvkyyyk", "kvvvkyyyk", ".kkkkkyk.", "......k.."],
+  insects: [".D......", "D.kkkk..", ".kBNBNk.", "kNBNBNBk", ".kBNBNk.", ".DkkDkD."],
+  tr_kettle: ["....kkk.......", "...kDDDk....k.", "...kDDDk..kkgk", "..kgkkkgkkggk.", ".kggggggkgkk..", "kggggggggkk...", ".kgggggggk....", "..kGGGGGk.....", "...kkGkk......", ".....k........"],
+  tr_steam: ["...w.", ".w..w", "w..w.", ".w..."]
+};
+Object.assign(SPR, TROP_SPR);
+SPR.tr_none = ["."];
+const TROP_BG = {"redpanda": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEy0lEQVR4Xr1ZzWscNxR/8W5T1nW8yn65EOqsSw8LTiA+JKce9pAWSg9uwRR6CPjSS/+GHvtXND0YcjUpvoZSlpKTS7FxbVhIqSduA93PaB2zS40NRX6zbzQaSaMZj/O7rFajefq9p/ee9DTXvv3lc8gIvHvCanMZCXPFjOvAKXj3xPSKI/vh0QglWES5I49DP/15AgDPHhbkN7WdX+3lACYuI80yrz9bFPOQwu6zR0f6K/DC6zxttaulomxp7FSMkVWnPNdlZPorgFj64c8liW/vov1gE399ZNfZo7nSydxeqwLANQzipR+9582b7p4XBasI9+N94YpvAV/unm6vVaulou9CVfZedNZybd6RSix7HGAHqxRchoXcYTjSZKHm/UXI5wDg7m2GjSg4H3M+pn7en9htb3oqk+b9SW7mnajViA81ZIRiIPxkSh0bZ+fyU8Zm4wzqBEWxQffY+JrCZ4pgBdTlI8Zn5wp7E5RlIbi7og0GPoECZIyNJ21v/w1A0HABqxTqH5VpZbx24GA2uzrAziccA/kc5HPrjxr1OzeChht4f7L7fIASIJ9DCZDPee2xrAzCFKxqv46Psp5CgWBLl70l7PShANClFK89FqQBmiu3miu3aDx2KjqYYlrt1/FR1lMo4HiGIfD+JJrykCgAtHZetXZeyQrTo1grpIBQgE5XCJcYiOZNDBsttI9kYy9vDZe3hqbX7XxEGi0tFmE7OC+sP2oIE56dU8PRMETUdxuzSgSZN6sUtK5l4oOnd/M+kASsUrj3cUEE8QWi1OsNdd9QTH6wWoKExxD0fCcFyrV5Syr8+nAGDv8DgM/eNVczhyF77O316b+gnhbVUlGjwMYTcYSuN2apcclELkOmDmBkj7kS543yIYG94UijgGMMkMsqnBxhN7xsMjsfJxfSggLuYLW0vDWUCaF///Oaj9Y/xHc1Hj+FbOwUSKxA7MlZQZS60nNJ/xQKRPcBJQZkTolKFplrumAt1+YxBtj7QTDIfEL7AK5m8/5iun3AhHTUEYPuMcXAF5/4xFQFCIPucTZH3ykOVkui7uHjrOqHKNSKzO6RKdRjbPbq2Os3MkvevWTAyaBkEJuFLHwAdDdzfj0AQeMqQMfBQfcY7WIq6u18Qmk06aVAtkiU3wghBXwR8uVWFoh1EheYjOtfbD3Y7P107zoKwuqp3pilhssEVwctH7zYcoqBFPdNsSjX5imhyW0t7DEQf73O+Snnp/6l0kWRHssvFhS4uFWlS26tzb/1K6CFUuZeKRx3m+baB3oFlBpULq9cqsT0yOdwnX//9V9ZSJJ7oQugz3E+Jufz9oUaqdm7RBF6Jq2z7KgJ9gEZtP9Hy9mkcEzw3v6b+p0bSc3kBzFjQTnb+u0Ib7Wo8RaAZgruNaRLAKTBKoXdwx5dtxFhfyN74XWgbvzAoS1iHCsbx2G481gspSzj01Z77uGK662E1gccHcNxWGoER4nixl+KlLv1m394r5N2zn2/8k33tpbQ49rLk+92xKeTVJIJ4vXpH/8okS1kBTodvrDAUP7j2kvtRMOjkbgdTIhqqaj/xIRQCmX5q2gsOh1OYxYWmPxXi1j28uzU7g3FB3PjUUIRiqNNsHxzxxXodHisGlrDIeTZFSb/Ax1UCqIX0oykAAAAAElFTkSuQmCC", "panda": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEMklEQVR4XtWZP08bMRTATRMh5QrEJCQgVU0TtYoyUAkGWOiQAXXpVCnqVomlS79BpY79FKUDHwDRHVVVhrLQgaplQFCVgwpB/pA6gBIJtVLl+OL4fLbv5XKp6E8IfMZ+fs9+z37nG3n58QkKCVK9wumxkIRBuQVt2IVUr3RdgNo3jptMgkEUnChr+vhDGyG0uRwTeyorn32NINSGtNTLHN3M0HG4wfDRvS2dFTiwKxvlvVQiLs40q5QmI6xKcaxBZDorwMi9/Z4T9K11yovr7K9DeJU1PlYwmdulFEJohAVx7p39qTgJ97wBIaRFXQhbgeU8/XK9XUqlEnHHhVL4NpNVXMigaARPxfBUjJXF+rDKGFsYW4PIZ9QaTZcL9QKAXPceujZQbloZuWOgx+8//0eZx8Dieu393ChCyN6j3pktUO8Mtzz3KEnq7bBkshhASDzIohEUjaw8L2Rnx4dRpm4Zinw3QgzcYLch9UvdfkUNCOVIHyqGDdc5B/5BDOjiKlhsuGKAZ1cIIScGOvRVJqTVV3sun9RpGtZvXw49yBKZXgpU/nzsCgYPeMqV8HEwtpR9k+kJiHf5juuFeb76IPNCB+hAJ0xMmPw4r16Uqxd+rbTwcRVT2Xn3kGNARNyzIfWQNkqZhLTu52fOu3ZCxpVzISXZgsUiT0L0Vx3ZgoVnFP9U9sXY4tqzYxQ4riIXYi4rimOI9YZlFVHufcC+SpR95Rjwqs7w1hPSgufDAfLnZHpCp4yI652YkBYbCYJZe2nzYfkzRCxHp70kma4APwcgY+h8TIIPz7ZdttmHgmQYNYCeA9uu90Yl8MXxhs3wgF6r4KlY9kGSL5HuOBM5r14A3cAXw2moMECpHKm3RTfgZYgl7AVVss18Qkv/NUSz4iRW+qvOlZWNJZRtDDopNz0dsgG6zYvU22wiIRoDKU28UrY8PTvdstaAQmQXMkyM5EXB8O7U+Xwun5ezq6XWilK+12OhQexFclNxjzLsV/xA4Cru7x/u7x965fMGotLe9Q9ugLRW4hkCOU/gmJ0Wmk6L0AspD/0mOVvW2tKZ2k8YwDDQroDX24oLGfYzuPa+KkK0L6//NL3Q8IVTaszod9a9QBTVUSzd9X8jCzjf0Uhx/k5558TevVRm9iIDJks+MaCbY0N6bO+1srPj5Z0TpiV9VL0Vccwx6kvAXcicHtu79B6K/R42jgEYh/Zxzrn/6Wrv60LB4Ao7LnRgV1BW8YEDmP1LDElpkY3y3tjyvH8Qm1Oum0AviONrPySFHmYnv9m/+q0cezP/onpPadtq+ujq9Q5CASVzqGLdB+deKFxEAyoVMj2NmfzV9JFyoMZxU7wdBJJKxGuNpnYXEi9MEXJ9FfWlUiG8zfQ0Fh+V+GovfpPl5VqDfjDXGiAJZa11GC7o2QpUKsTXDIY0cQxxdEmTv6+Q1jHrLt14AAAAAElFTkSuQmCC", "croc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAADIElEQVR4Xt2Zv2sUQRTHJyoS8cJtluxeEYh3jV0KmwPbIGmEVIeFjSDY5A+wstReW2MKm1SHqGUQuS5wTURBRAUvEcHdO9c9chBLmXub2XezP2Z2ZvbO80Mgk8nMm++beW93dmZh++1NYojQH1luxZAxWc7JNjwj9EdZXSTVB8dDsJBjSp4L0HTzzSkhZP/GJdwztfLW+/OEnMq0zLZ5cX+NjsMclh892TJagS8970Xnk2NX8UxDJTcZpirxWDo2oxUAGk+/NpDe/rjcbMPvCHOVfTaWms1uyyGELEASN571trbvyEceJhyENB5WrELd1XoxDvba3Zbj2NVoBRzrcqHhMUWlA2q9OPrBsPBTyDhLtrtku8pmZ+/ASeCfBD52oJA/cRI/+dhTngbTiJU0z4aMHfjRo7k4d5QbQqt1a7We+XTK/68kdAW4VzobUn9N8i3o2ydk7MD4lU63EoCaXXBbra8O1AG2u8IwQZLKZKRLmioEdcBeq5LuxH4Bz6WMMkkMmoLIt9yKIImN5FlJwGZ2YjOXRHPOyogZTLwXKglN/4UI9kL/VPxkickLobLnzwiCHFDGePRnzWbme0CTqa0efYzS98DcUu5mbgrMvQNxEv/6GcCEbf3xXy/SbzxWmBVYAK9qMRIVO7B7dwNOCl4Fnd2rG4SQ559fQiEf+ALkPguTSDbDYAGsDIWDvTa0FIQQuJRP8qMWSPYVOqnAhAPWigWnHYejDtj6tvhOwSjAHZyoqWdKsCpc+R8lsUG44OGWgkuGcBDKH3Ilw9LkCoSDEH64ueAquZyRV8+FZaf9PT4bbbb712+3NBchP+MLCRUCZ6PiD5pCMInYE1O6syJNdzeaeshsSjQmy6auA2VoLUSUxJY17cs5TZjg+IpJ0+KUYXdfJh+jMyHOgUf3H3MK1uvLH3q/i1ZWHl67519JdWbHPRo9OCRE0TJjvb7MytEdmVmwA54X1mrRAfWOe5Q6UHA8VPgqdOxq3rEKd2CKb0WFeF78Mq7VLPxnKkL1eHRW7gf0wjwzBzij0DqLnDt3WAHPC4VuAKknzXh0TslfeLWqkz9KWIQAAAAASUVORK5CYII=", "orangutan": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEz0lEQVR4XsVZv08cRxR+NsSCy5pb7rijICaHZSlIYCGkJFKUIqfIcuPCioXS0KRJJPsPoEApIxf8B0AKN3ToJAo3VhQTicgRjQnB0kVG9tqJJd+vZQ9jQLYcRbNvb26YmZ2Z3dvDnxAss7PvfW/evDdv35659es1SAhe9cDOWwkJM8VZ04kteNWDsEcM2bvPmyhBIcocvTj16i9HAHDvSj/7pHTw2+0egCOTmeEyz90bJXqowebaxZmBBx47ldJ6OZdJsyuNg9xiJDXI6upEZuABxNjS7hjDt+Zff76KfwMkN1ijuuLJ3JzJAcAZDOKxn52N4iBx61C/VyfbyQT2ENly5vODre8dEkV2ykRFGL7ZerM5k8tl0sEWytkfBtJ99sgM4ZSJPm6QTo7KHqmHsUfbqN5sfiCbH1DYWXOb8iy0tdGA3h78KUyex4utjQY1pkvwXgKrt+G+brivnfKhQq/EAKd8SEgDFKdHitMjlCsOds8GrV7WPxQnghiBRAFg/eELbqULk+ednVcxll/c97g3GtV9boEUeqUbT+aBcIr0lrg71ftV3PeN6j7LnvjWQK8I3gO4VFRWsG0E0Zxubi0VUGc5rV65AeyR7i9Ve6NTiUuffqGgdfvgT/MUHGZDYTxFA0xcssK4PO0SD/hH+oncT2dPrLl3P+mb+uPl7XFCkcLzDumOnLem5q0pAJjbfbDwkcpOgmP/d6vkQ8vbYdBiSfU2v7uocij4BtDqSoprfx//q5TBkuAIkWOOMZWzn1ouwSzAyn21XgQxIDOahs0T9cLpgLWWO9Qn1lwtB6zeJWn0vYA90aX5XgQWs7wBbHo2FJQ4/OjCWCGgdY1YtuQyad4ANj9yghIHhr4cs7C2ch9vKcqtmttMYAtRHnPeA5GTelAMeoRJDLSD2AQcM44W5bGYeioealKW0nwVo8w29YCoT0pLPKFFZPMDbHTRqAursdVvHfpzQArbTokJXjqIR0HhUrbn7AfonHf/vaWDJjWIIgYA/GKOnAMdIywicV29+hFWb/PWlFc/ooNqciaI3FYJw2Lq6UJJ0xRaKFlhURsbpjGgRaO6P3cDlkp5UhTd4HtHaJs43jkSMwDxw9dV204JrrC6QT1aGo0Eji4Jd+CL4Zt7FuyFSt021qeKAZNSwmROh1A3JlRbSCwlxFfbSO0d9vHt7bqJYfZQv/psiRYDkehm8wOcbvbx37/q+/K340fXM5wZE2vuo+sZWkpo82z8NFq4lGX7XwiWImUvNTvSWig2anwDvLrpMaRtsGkhtXZ99R/J+0A3gK5QlzQxUJy5EJQSCcDvPRY/G8ULaffO3GMc1A6MFsRqcJ08e6ifFnDig35yDF581c7pKAu1sgSfKzg4O69oQ5K2dPwEEvS6xWRCartWCsK7WN6iRkO97RiwbQvgjWaFlVA0BrWpUMxgWviEGQMeOxUokA8c8RDWNusG0FGl9bJ1ZTq5ID5FcCm1HcTpO084GpcLg385fMGlHbR+mv6++rHUouX8s4MfHwLohVCEqmvNCL6RJQvWgErFGx62Uf5y/plUkfu8GeOtMJdJh35iEhum7FdRLSoVj84ZHrbZf6XQsme10+uaSz6Yh5YSnFCcHQbFN3f0QKXiac1ASDvNrHaOyf9ZHaHk8qSz0wAAAABJRU5ErkJggg==", "chameleon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEmUlEQVR4Xs1ZzWtTQRDfWj8qbegz5iW5GFsCOYiCIngJWCnixaOl1+LBVvwbPHrxT7B68V7Eg16KlFbopSCCVtBoIdZLkmp8pRULUpDNvE4m+zkvfYK/Q5u87Jv5zezs7MzuwL2lmyIlRK3dID+SkjAujnAHHiBq7dpeYbJvb26DBIcoPo7C0BuvfgshFq+fpG8aH06/GxTiN2ekXebxxZLUgwbztesj4xn4XG8+W/4YZkepp+Gh4oy0HlJdh5EZzwBgfP7LOOG71fl8ZQH+x0jv4Rbq6k/m2lQohBiARTz+pP7i4gl+5AW5jAzi7zv8V/goV4obtYZ7/O360bWpMMyOxiEUBsPuFyIisFwpns4Op8g+yGXAIwAv+244tLd7QsiBoCh/jBryA1+BEcgVXZDIF8ABkSyNohl9I8hl6us79XUZe9TrfFD2QvAMoPEjFRMHJAKwBwmKDf0ZI0RvFtIBcoOcdZbLFWmNHlRBLqMHBrIXQtz8tPeyoy+eVS0f6JFmhCuElOkGrgo2ag3Kfn4pDwOMYR0UY7rVlb3ViSH8CqsL5hn+AnsINrTEOEvSAOOWrk/3j/Yv96KcX8pXHh1DG5CNgurK3odbocIGjZEfDtjD5KANRqfILNTZ0mUpQUGnuxuypuhHubOTrfm5/OxkC+Xo46sre94NRFEdNTo2WBaenAGsrijAJaAPIpWzdil7HSBtdWLI8BuBouvy1aJDtTQgW+qWQDatXmAQu+Flr8O27UDke/YBvj7Fbbo9sHC9juADilmrAXSRYSDxodgTpx1SL6SCMDtqLSVwaa5ODPVhAAW+nqhkcAdzTf4ccmuhmf3SqujmlkRgLlwFfJf5i7k4u/fmx0Rwhz6fK81gspzukPAYEDXi7P50cFOIxEtQWbgcrjP7pY4ubv6QBhj3AQAk4NnJVnWly8ZY59higEMapwhme2au5N5PKKQBch9Y6+kbddClrKxFDkWEEk5K86Xv5V7414Axn3DAyfr6JsX3PcBqQH9+tVXX/w49BnBIu/16yG6zD7hCCLmm5VeQ8+a1LPk5pSGFjUOPATbvKn6New5S33IOQrBxwxeZPRfANreuGbABGFCXoHSjbbaeE5oVIcTYeUP/yUQyA+gOAKSxz4SvemBs1Bpw7EOTL+25oF/p2wa/AfQQTq/GgB90sbZazd3dB0VPz+WG/1wo+r7jqCI5jb8OpdhmtnsKlhe++RsaGiQGHto5D238aXd/eOjSrk2dYRngSO164w9PhDCcUBwGeN6hnKKyDHDAEQkP7x6pzf1JWhcYEeQys5MtkKbHs7oG8BTReIzlhnLCnAp7PIOZPmfuqGIDgiC+nMM86C4KjN2tY633AfRguVIsV9STFSTcvWJKpCNdrkagB5XTSwDeffnT6H+O7kZ29rl6q3Nh7NT7+k/FAO/DkQeX7rTOGs1+nP+6e/+tEH4hCKu6gxHxHVm6oAY0m1GhEID8x/mvRkXtzW336aARYXZ0q71tDSGlUaa3ol40mxGOKRQC+tUIL3uqHT9vteWFudUARSiMtsFx5w4z0GxGXjMAxhMGql1h8hfOx6mD+g3VkgAAAABJRU5ErkJggg==", "snake": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEMElEQVR4Xs2ZQWsTQRSApyqCutI0bJqm0DS59FJ7EMRj7UFE9FAJsQQ8KII95NKbIIgnf4AieGjFW6WUUgwYkCLS0kspBaH2UKrQNJYmaZaY0KW9yualk9nZ2ZmX3UX6UehmM3nz3rz39r2Z7cp+v08Con5ohnq1gIRhOYcdeEr90HT7CVL7WrEBEiSi8FyAoXe+nRBClm5fYn8pvDmxeZ6QE8xId5kXl+LWPNRg/OzOkS0P/CpUFpe3I+FudqXhJrcYQd1k5/Ijs+UBIDn9O8noW21e31yA/y2Cu1mlc3mTuZ6OEEK6IImTHwoPs4/lkafp8fL2GiFE0/vlI/8Dy58W1tORSLi75YFI6IpyVtMongXVbeFQa3T8FAoQTW/msj9sOaDpcdMomsaBMk5M46Ajb0zt5EHPt0PtsmMaRX/KW9g8ABI1vV+pnHKAaRzAQhBiaV/YOipsHcG1f6VZ2gbQ+QKBrgJoTwiZHR3lbAAjlfNO7eThDxTjftI2QLmoSoQxDUrnUhlN78+lMtQV1NXyeZ3e4wLEMgBT0pXr1FwbQUznUplcKkON5z7Kod4Dy4URaCVxs6RbrYQbq/vDhAyT/fb3pXJp4kZNMb+DTlOfeg98OL44Z4kcssm1DKDdlZCm9jyxvtj8hnWzIzMgWjBPOYB1nfMjYIVQON5ugTjmN8LyZVYOcAJBrOlxn3UAIt9WB1hOpZulcinWF+P0KJVLcsOU+C8C0My6GgATPL0b//jVssFNIWEIQUEkhAwan7kf7ukPlLbhafdCEkBFZ6jAfaori//VRVKtNVw9AFBV7iW2hA9sua7I9RauAhJsM4cpc56TUr4KcrAGYPCjh2csA+R1wANcu4Kp4p5R1AFvcO2KPPxO65ptb4C3OcgQwuDMk9PybOujMCkH+DLAQ9YGnie+DAhcGyHyZfJlQFCs7g8LW0agvL0mSQllIVPvj+XQ3lPYhLJ6wzW0LWyHIs8HmwecHSJmfyyHSnCKknSy9CvlntPmAWdMC08ThKzlv+Aj6l2uODudpesN3a6wZVQ+jmQhRHd0iWtXp3by7ImIk81NA2nAyu4xIeTR5PvZ6SystFN1/D7J1QB2Pzq+OMfZ0Onm0A2hos1sUZ9eLi/8GUsPuD6FuP0oe5qgPPbyiTJsgLH0gGxDg9mPeuNW8vLK7jHkgH9kOcABBcWteE2+eILXZhI/VEUHBiDrblDpgaSVA6FQYC/nkBEMeOimAKpw+xUT0uJgQXrVaS1993UmeiEkQmvbOfDq+RtO0Eii52fhb6c3tdfXnx0OCnWa6d0zX/4gxKNkykiih1633pEFC2tApVKPRkMgf6Z3TzhRrdiQnA66EQl3y14xcRtl9q2okkqlTsdEoyH2oxCl9uzs9Lpas16Yu+YAJxRGuyE5oAcPVCp1pRmA8ISBnZ3T5B+f40LduMmUxQAAAABJRU5ErkJggg==", "tapir": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEZUlEQVR4XtVZzU4TURQ+0MZYBHop/TFBsexIxCgbVy5mYdywMCbEN3DjM7j0KcSFD0B8AGJMFy4MG4zSpARjCmJCW6nDTwpBIObOmZ65M3P/2k4XfmmgM71z7vede+65954ZeflxCRKC2zxhxfGEjNli1LZhF27zRPWIJfv27iFa0JiyRxqbPvlwCgBrjzPik9Kbz7+mAE5tWqptXlub5f2QYPve4y39EdiuN95XaoVcVvQ03ow4I6mbYl+D2PRHADH35vucwLflfX+4iv99JHezRX31Z3N9uQAAIziJ597WPzlTlpE3XZw8aB5ZNpZicAvPvpyvLxcKuawfQgV2w57QgOwBErCAaLUPe85CRrhuB4D7WNNyujipb2CPfgTUa5yiHOkUy09AOqUfpYPmUU/DqBFsK4CTTqfwU17gFCGdqtc6ITHpVH3zuL55zLWlU6JC8nd/jtcIVgvo0gXg7DlpAGdxxlmcIWZ409fgsQeA8vxYXAP5uyfHRyAVH0qjAYiN52wkCgCVjV8Ro+WFCaRL7EUN5Xl+GQFOEsYkP+lbSsVzAdElPexLpEgaIvCd7Tmem3I7yExKHWFD3b4lF+At6XwrgZD6MiCKYYOBHoM9uf6AUSQOBRdAuysEOo/lM+5vrgovabLGqWucnTjiUcQncW422AIRkD2hPD+Gn6WtMwC4/3mf7iTI0nU7OENEsHxoixkw9PbFikmsxdLW2Z6+hRp3K1eaX6uObNKHXUnAzaxZADpAZcUGImnGrmvl8eFFVB0/xcfjnlDIZc0CEqGu5x04tSvPdc9QdtUZ1SwdQ9kLEZABY9ct2YfivvuUPuQArLcSetAayfIZDDliLz44e+smfQwWPaByvQZzCNmARlkfb7t7+zbWegKfKJF14P+Cch1IBK4bZBUj4tFl83gPIRRfYjSoOqMYu0jCZh6LASZSp3wqhVwA7cnCmQFXGVunkgaSYVQSd7mevXIh0+zJqk9zngz8awB2L6YRm6hAGKkjegihniAunyIV01YidMDSrMGEYQlQLZ8oRhqiIrDuojIiwvZMnCyMxwYb6ojhCjAWVwb3yxAFsHzm8uqvhqK9mzWwEyBUKCJQnTZwBz7ITrabZfxaDl6KBaLK6k+7LBSuUMDFpahBedronkjjsMktAXs6oy9MwMWlOGjO8m2LOaCt9sRPgHRH43tVeola80pjvCCCh/LN40ixDGFIo/pqTzyZGNOLCvHpHu261iExIgwCIhWHPgoQlpX0+IQW+2L5zINHvEoSj0xfAGPjAOdK/6hhPDEnkmooIOmLR1hYB7brjT7Yi6lGk44SBGUheveV2FYigYxpgfh4BgKy735ELNwrT32r/+n15vjrxRfNO1IyK8Wdk1cbAH1aJnBi3Qv/HVmyEAU0Gm6pxND+SnFH2lF791BaHdSjkMvqyiqRg7L4VtSIRsOlNqUSEy+lMLIXe6fvrTZ/Ya7cSkSMYmsVNO/ccQQaDdcoAyGtMIi9R5j8A8WiaSANqy9PAAAAAElFTkSuQmCC", "parrot": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEOElEQVR4XtVZS09TQRQeHiqttb193ZoQsYhREjSGhW7cdGHcsBAJcePGjRvdm5i41PgfwAU/gBhYuCGGdCGJYYPxkdRotKAktkCZYtMiKzM9t9NhXnfu7QXxC4EynXvO982cmXNmbteDxTEUEHC5ZtmRgIyZotu0Ywu4XFM9Ysi+slYFCxpT5uiFrjdfNxBCCzdC7JPSxjvvexBqmPRU2zy+MED8UMHm3sWezgx8KZZe5gvpRIwdaWjkBiOoRtZXJzadGQAMTn0dZPhuND9fm4W/DoJr3KC+/NlcnkwjhLpgEQ++KL7JxTGuW1ZYH39WioQZ3iQh5xtJO4oQ2irv+LZw+93e8mQ6nYg5IZS2TpKgtMJJOwrWVejpPsayt1IhjOteeWyVdzph3w6HSpXfhVxNc47xZoOdNL14f9CPqXwb9TGogEDGtVjYN6X6MZULyJ5PQqyz8K0K47r0WbadkO7tgZ/spVPwoVioc2JEKGZgsyEuU9f1rSJqWWH9s8VCnZBGKDfanxvtpyyhUa9Bl4nFSXDZoFpE9XM1F4mDHdofiCKE8ivr+ZV11gv9SgUiQJXS/e2VSTs6dOG0SgNhf72tAVD8+FvFT/MVgCSyZko32tdNkgCsY2nMJO3oeHl7bik+XtvmGFOiTtioJXEgAmh1pQeEuMiMpAKzvAbaRPbZ4TANdJF6dliXW4mAxEAMLe+rF6RQLURD9hpYqVB22Pl+ZL7y6mLflbe/qvfOuQxos3rfVwshJE/yI/MVl9lp4dOthNgzaUf1+YEbgrHPuz9FKwKgmOUFSD1JaY3MV6TtIjib3EJS1UWibDFW04kYL+AQwI23anLEdjFWJbXQfwfPR0oWnZRunrIkm1U4px0J6KR087R3sRsg55QIMMwDRxNEAMkDXqAq2g4aUr/KXQjCTpq8Wo27KsYmeUO6BeurQCkZpQBpb0OI5AyTRtOpclyk6GgRHzRcD+iSTHykYLLLBTwDh7++lQLouckTXE+PvqHiIxcgPTf9Q2j4yAWQM8eS5OTBQVUOeCoTTED5iMWLMoTEc5MIVTngqUwwBPBhl3V+9ofRLsSV7xjXpxbt/ucn0NUk9f3we50jzR0+n90dMhkRT8hNnjESwDGDBLf++A/rDE/wdwLQDcTP7PaRmwjZWV5EKwlKTnZSSDKx69XDownlSxoOIH4cNUT2rudMQ0jWgPRaziusVAgGAn6L8WOSpEzgzIBlRRDaM3nAEDTwDmJBN6tM521i+xWTIbNDgMkuTN99BVxKBAJPk9ZexLGZb5z7y9n4hyJ/B+jaGHk6er98Vqpk2l6tPVlByN0IhdJdq4fzjixYsAJKJZzJWGB/2l6VOqqsVb2eChEil0K6axXuoMy+FXVFqYRpn0zGYv+VwpU9651+3qiQF+bKNcAZhd4qaN65wwyUSthVBkB6w8B655j8BcBWRNvStiPQAAAAAElFTkSuQmCC"};
+const TROP_IMG = {};
+Object.keys(TROP_BG).forEach(k => { const im = new Image(); im.src = TROP_BG[k]; TROP_IMG[k] = im; });
+/* zweites Bild im Wechsel (Laufen, Klettern, Schlängeln, Kauen …) */
+const TROP_ALT = { redpanda_w: "redpanda", redpanda_climb: "redpanda_climb_b", panda_walk: "panda_walk_b", panda_chew: "panda",
+  croc_w: "croc", croc_swim: "croc_swim_b", orangutan_hang: "orangutan_hang_b", orangutan_walk: "orangutan_walk_b",
+  chameleon_w: "chameleon", chameleon_o_w: "chameleon_o", chameleon_t_w: "chameleon_t", snake: "snake_t", snake_s: "snake_s_b", snake_rear: "snake_rear_t",
+  tapir_w: "tapir", tr_mud: "tr_mud_b", parrot_fly: "parrot_fly_b", tr_spray: "tr_spray_b" };
+/* Warnhinweis, wenn das Speichern nicht klappt */
+const SaveWarn = {
+  show(on) {
+    if (typeof document === "undefined" || !document.body) return;
+    let el = document.getElementById("save-warn");
+    if (!on) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement("div"); el.id = "save-warn"; el.setAttribute("role", "alert");
+    el.innerHTML = `<div class="sw-mio">${typeof Mio !== "undefined" ? Mio.svg("encourage") : "🦊"}</div>
+      <div class="sw-txt"><b>⚠️ Speichern hat nicht geklappt!</b><br>Dein Fortschritt geht verloren, wenn die App geschlossen wird.
+      Bitte sag Mama oder Papa Bescheid: Speicher am Handy prüfen (Einstellungen → Allgemein → iPhone-Speicher).</div>
+      <button class="btn" data-swretry>Nochmal speichern</button>`;
+    el.querySelector("[data-swretry]").onclick = () => { if (!Store.save()) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); } };
+    document.body.appendChild(el);
+  }
+};
 const Pix = {
   cache: {},
   skinOf: null,   /* wird von App gesetzt: liefert die aktive Sonderform für ein Bild (Tier-Id oder "fable:Tier-Id") */
@@ -3086,7 +3278,7 @@ const Pix = {
     const pat = sk && sk.pat ? SKIN_PAT[sk.pat] : null;
     rows.forEach((r, y) => [...r].forEach((ch, x) => {
       if (ch === ".") return;
-      let col = fable ? (FABLE_PAL[ch] || PAL[ch]) : PAL[ch];
+      let col = fable ? (FABLE_PAL[ch] || PAL[ch]) : TROP_SPR[name] ? TPAL[ch] : PAL[ch];
       if (!col) return;
       if (sk) col = (pat && pat(ch, x, y, r, w, sk)) || sk.map[ch] || col;
       g.fillStyle = col; g.fillRect(flip ? w - 1 - x : x, y, 1, 1);
@@ -3166,6 +3358,12 @@ const Scene = {
   },
   draw(canvas, animal, extra) {
     extra = extra || {};
+    if (TROP_BG[animal.id]) {   // Tropenhaus: fertig gezeichneter Hintergrund
+      canvas.width = 64; canvas.height = 44;
+      const im = TROP_IMG[animal.id], g = canvas.getContext("2d"), put = () => g.drawImage(im, 0, 0);
+      if (im.complete && im.naturalWidth) put(); else im.addEventListener("load", put, { once: true });
+      return;
+    }
     const L = extra.look || null;
     const g = canvas.getContext("2d"), r = Pix.rng(animal.id), W = 64, H = 44;
     canvas.width = W; canvas.height = H;
@@ -3401,6 +3599,12 @@ const Scene = {
     if (magic) this.recolor(g, this.MAGIC[animal.id], 0, 0, 64, 44);
   },
   dirt(canvas, animal, level) {
+    if (TROP_BG[animal.id]) {   // Tropenhaus: statt Schmutz vertrocknete Blätter, wenn das Klima nicht stimmt
+      canvas.width = 64; canvas.height = 44; if (!level) return;
+      const g = canvas.getContext("2d"), r = Pix.rng("dry" + animal.id);
+      for (let i = 0; i < 14 * level; i++) { g.fillStyle = ["#b8954a", "#c9a25a", "#8a6a3a"][i % 3]; const x = 4 + Math.floor(r() * 56), y = 6 + Math.floor(r() * 32); g.fillRect(x, y, 2, 1); g.fillRect(x + (i % 2), y + 1, 1, 1); }
+      return;
+    }
     canvas.width = 64; canvas.height = 44;
     const g = canvas.getContext("2d"); g.clearRect(0, 0, 64, 44);
     if (!level) return;
@@ -4153,7 +4357,10 @@ const ANIMALS = [
 const FOODS = {
   fish: { en: "fish", name: "Fisch", price: 35 },
   meat: { en: "meat", name: "Fleisch", price: 35 },
-  feed: { en: "special food", name: "Kraftfutter", price: 35 }
+  feed: { en: "special food", name: "Kraftfutter", price: 35 },
+  bamboo: { en: "bamboo", name: "Bambus", price: 35 },
+  fruit: { en: "fruit", name: "Früchte", price: 35 },
+  insects: { en: "insects", name: "Insekten", price: 35 }
 };
 const EVENTS = {
   tree: { enTitle: "A tree has fallen in front of the enclosure!", enAction: "Move the tree", title: "Ein Baum ist vor das Gehege gefallen!", action: "Baum wegräumen", done: "Der Baum ist weg!", sprite: "log", pos: [18, 35] },
@@ -4495,6 +4702,182 @@ const PLAYS = {
 /* Je Tier drei Spielzeuge: das erste ist das bisherige (TOYS/PLAYS), zwei weitere kommen hier dazu.
    Beim Erspielen kommt eins davon zufällig (nicht zweimal hintereinander dasselbe). */
 const TOY_MORE = {"penguin": [{"en": "snowball", "name": "Schneeball", "sprite": "snowball", "rest": [38, 31], "fun": "Push, push – what a big snowball!", "play": [{"f": "penguin", "a": [12, 21], "t": 0.5, "fx": {"f": "snowball", "a": [30, 44], "b": [26, 30]}}, {"f": "penguin", "a": [12, 21], "b": [18, 22], "t": 0.6, "flip": true, "fx": {"f": "snowball", "a": [26, 30]}}, {"f": "penguin", "a": [18, 22], "b": [28, 22], "t": 1.0, "flip": true, "fx": {"f": "snowball", "a": [26, 30], "b": [38, 31]}}, {"f": "penguin", "a": [28, 22], "b": [28, 19], "t": 0.2, "flip": true, "fx": {"f": "snowball", "a": [38, 31]}}, {"f": "penguin", "a": [28, 19], "b": [28, 22], "t": 0.2, "flip": true, "fx": [{"f": "snowball", "a": [38, 31]}, {"f": "heart", "a": [31, 18], "b": [31, 10]}]}, {"f": "penguin", "a": [28, 22], "b": [28, 19], "t": 0.2, "flip": true, "fx": {"f": "snowball", "a": [38, 31]}}, {"f": "penguin", "a": [28, 19], "b": [28, 22], "t": 0.2, "flip": true, "fx": {"f": "snowball", "a": [38, 31]}}, {"f": "penguin", "a": [28, 22], "b": [14, 21], "t": 1.0, "fx": {"f": "snowball", "a": [38, 31]}}]}, {"en": "rubber duck", "name": "Quietsche-Ente", "sprite": "duck", "rest": [50, 14], "fun": "Quack quack! A new friend in the pool!", "play": [{"f": "penguin", "a": [12, 21], "t": 0.5, "fx": {"f": "duck", "a": [30, 44], "b": [46, 12]}}, {"f": "penguin", "a": [12, 21], "b": [28, 15], "t": 1.0, "flip": true, "fx": {"f": "duck", "a": [46, 12]}}, {"f": "ripple", "a": [38, 15], "t": 0.3, "fx": {"f": "duck", "a": [46, 12]}}, {"f": "penguin_swim", "a": [38, 11], "b": [42, 12], "t": 0.6, "flip": true, "fx": {"f": "duck", "a": [46, 12]}}, {"f": "penguin_swim", "a": [42, 12], "b": [46, 13], "t": 0.8, "flip": true, "fx": [{"f": "duck", "a": [46, 12], "b": [50, 13]}, {"f": "heart", "a": [46, 8], "b": [46, 1]}]}, {"f": "penguin_swim", "a": [46, 13], "b": [40, 11], "t": 0.8, "fx": {"f": "duck", "a": [50, 13], "b": [50, 14]}}, {"f": "penguin_swim", "a": [40, 11], "b": [46, 13], "t": 0.8, "flip": true, "fx": {"f": "duck", "a": [50, 14]}}]}], "seal": [{"en": "swim ring", "name": "Schwimmring", "sprite": "swimring", "rest": [44, 18], "fun": "Look! The ring is on my nose!", "play": [{"f": "seal", "a": [8, 28], "t": 0.6, "fx": {"f": "swimring", "a": [34, 44], "b": [32, 16]}}, {"f": "ripple", "a": [14, 20], "t": 0.3, "fx": {"f": "swimring", "a": [32, 16]}}, {"f": "seal_swim", "a": [14, 17], "b": [24, 17], "t": 0.8, "fx": {"f": "swimring", "a": [32, 16]}}, {"f": "seal_swim", "a": [24, 17], "t": 0.4, "fx": {"f": "swimring", "a": [32, 16], "b": [30, 11]}}, {"f": "seal_swim", "a": [24, 17], "b": [36, 17], "t": 1.0, "fx": {"f": "swimring", "a": [30, 11], "b": [42, 11]}}, {"f": "seal_swim", "a": [36, 17], "b": [36, 14], "t": 0.25, "fx": {"f": "swimring", "a": [42, 11], "b": [42, 6]}}, {"f": "seal_swim", "a": [36, 14], "b": [36, 17], "t": 0.25, "fx": [{"f": "swimring", "a": [42, 6], "b": [42, 11]}, {"f": "heart", "a": [38, 10], "b": [38, 2]}]}, {"f": "seal_swim", "a": [36, 17], "t": 0.6, "fx": {"f": "swimring", "a": [42, 11], "b": [44, 18]}}]}, {"en": "rubber fish", "name": "Gummifisch", "sprite": "rfish", "rest": [44, 33], "fun": "Jump and catch – I got the fish!", "play": [{"f": "seal", "a": [8, 28], "t": 0.6, "fx": {"f": "rfish", "a": [34, 44], "b": [30, 16]}}, {"f": "ripple", "a": [14, 20], "t": 0.3, "fx": {"f": "rfish", "a": [30, 16]}}, {"f": "seal_swim", "a": [14, 17], "b": [26, 17], "t": 0.7, "fx": {"f": "rfish", "a": [30, 16]}}, {"f": "seal_swim", "a": [26, 17], "b": [30, 9], "t": 0.35, "fx": {"f": "rfish", "a": [30, 16], "b": [34, 5]}}, {"f": "seal_swim", "a": [30, 9], "b": [34, 17], "t": 0.35, "fx": {"f": "rfish", "a": [34, 5], "b": [38, 2]}}, {"f": "ripple", "a": [36, 20], "t": 0.3, "fx": {"f": "rfish", "a": [38, 2], "b": [44, 33]}}, {"f": "seal_swim", "a": [34, 17], "b": [22, 17], "t": 0.9, "flip": true, "fx": [{"f": "rfish", "a": [44, 33]}, {"f": "heart", "a": [26, 12], "b": [26, 4]}]}]}], "owl": [{"en": "shuttlecock", "name": "Federball", "sprite": "shuttle", "rest": [44, 33], "fun": "Whoosh! Caught it in the air!", "play": [{"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "shuttle", "a": [64, 2], "b": [44, 9]}}, {"f": "owl_fly", "a": [16, 5], "b": [34, 8], "t": 0.6, "fx": {"f": "shuttle", "a": [44, 9], "b": [42, 12]}}, {"f": "owl_fly", "a": [34, 8], "b": [16, 5], "t": 0.7, "fx": {"f": "shuttle", "a": [42, 12], "b": [24, 9]}}, {"f": "owl", "a": [20, 7], "t": 0.8, "fx": [{"f": "shuttle", "a": [24, 9]}, {"f": "heart", "a": [22, 4], "b": [22, -3]}]}, {"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "shuttle", "a": [24, 9], "b": [44, 33]}}, {"f": "owl", "a": [20, 7], "t": 0.5, "fx": {"f": "shuttle", "a": [44, 33]}}]}, {"en": "pine cone", "name": "Tannenzapfen", "sprite": "pinecone", "rest": [30, 32], "fun": "Pounce! Got the pine cone!", "play": [{"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "pinecone", "a": [4, 44], "b": [14, 32]}}, {"f": "owl", "a": [20, 7], "t": 0.7, "fx": {"f": "pinecone", "a": [14, 32], "b": [30, 32]}}, {"f": "owl_fly", "a": [16, 5], "b": [25, 21], "t": 0.6, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl", "a": [26, 21], "b": [26, 18], "t": 0.2, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl", "a": [26, 18], "b": [26, 21], "t": 0.2, "fx": [{"f": "pinecone", "a": [30, 32]}, {"f": "heart", "a": [27, 16], "b": [27, 8]}]}, {"f": "owl", "a": [26, 21], "t": 0.6, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl_fly", "a": [24, 18], "b": [16, 5], "t": 0.7, "fx": {"f": "pinecone", "a": [30, 32]}}, {"f": "owl", "a": [20, 7], "t": 0.5, "fx": {"f": "pinecone", "a": [30, 32]}}]}], "elephant": [{"en": "big ball", "name": "Riesenball", "sprite": "bigball", "rest": [50, 22], "fun": "Toot! Kick and roll!", "play": [{"f": "elephant", "a": [25, 20], "t": 0.5, "fx": {"f": "bigball", "a": [30, 44], "b": [44, 28]}}, {"f": "elephant", "a": [25, 20], "b": [30, 20], "t": 0.8, "flip": true, "fx": {"f": "bigball", "a": [44, 28]}}, {"f": "elephant", "a": [30, 20], "t": 0.4, "flip": true, "fx": {"f": "bigball", "a": [44, 28], "b": [52, 22]}}, {"f": "elephant_trumpet", "a": [30, 15], "t": 1.4, "flip": true, "sound": "trumpet", "fx": [{"f": "bigball", "a": [52, 22], "b": [50, 22]}, {"f": "note", "a": [50, 10], "b": [54, 0]}, {"f": "note", "id": "note2", "a": [46, 12], "b": [48, 1]}]}, {"f": "elephant", "a": [30, 20], "b": [25, 20], "t": 0.8, "fx": {"f": "bigball", "a": [50, 22]}}]}, {"en": "tyre", "name": "Autoreifen", "sprite": "tyre", "rest": [8, 31], "fun": "Up and down – that's fun!", "play": [{"f": "elephant", "a": [25, 20], "t": 0.6, "fx": {"f": "tyre", "a": [30, 44], "b": [12, 30]}}, {"f": "elephant", "a": [25, 20], "b": [16, 20], "t": 1.0, "fx": {"f": "tyre", "a": [12, 30]}}, {"f": "elephant", "a": [16, 20], "t": 0.4, "fx": {"f": "tyre", "a": [12, 30], "b": [9, 20]}}, {"f": "elephant_trumpet", "a": [16, 15], "t": 1.4, "sound": "trumpet", "fx": [{"f": "tyre", "a": [9, 20], "b": [9, 16]}, {"f": "note", "a": [10, 8], "b": [6, 0]}]}, {"f": "elephant", "a": [16, 20], "t": 0.5, "fx": [{"f": "tyre", "a": [9, 16], "b": [8, 31]}, {"f": "heart", "a": [20, 16], "b": [20, 8]}]}, {"f": "elephant", "a": [16, 20], "t": 0.5, "fx": {"f": "tyre", "a": [8, 31]}}]}], "zebra": [{"en": "rope toy", "name": "Spielseil", "sprite": "rope", "rest": [44, 32], "fun": "Shake, shake – what a cool rope!", "play": [{"f": "zebra", "a": [24, 19], "t": 0.5, "fx": {"f": "rope", "a": [30, 44], "b": [44, 30]}}, {"f": "zebra", "a": [24, 19], "b": [32, 20], "t": 0.9, "flip": true, "fx": {"f": "rope", "a": [44, 30]}}, {"f": "zebra", "a": [32, 20], "b": [32, 20], "t": 0.18, "flip": true, "rot": [0, 6], "fx": {"f": "rope", "a": [44, 30], "b": [45, 27]}}, {"f": "zebra", "a": [32, 20], "t": 0.18, "flip": true, "rot": [6, -6], "fx": {"f": "rope", "a": [45, 27], "b": [44, 29]}}, {"f": "zebra", "a": [32, 20], "t": 0.18, "flip": true, "rot": [-6, 6], "fx": {"f": "rope", "a": [44, 29], "b": [45, 27]}}, {"f": "zebra", "a": [32, 20], "t": 0.18, "flip": true, "rot": [6, 0], "fx": {"f": "rope", "a": [45, 27], "b": [44, 32]}}, {"f": "zebra", "a": [32, 20], "t": 0.5, "flip": true, "fx": [{"f": "rope", "a": [44, 32]}, {"f": "heart", "a": [38, 16], "b": [38, 8]}]}, {"f": "zebra", "a": [32, 20], "b": [24, 19], "t": 0.8, "fx": {"f": "rope", "a": [44, 32]}}]}, {"en": "hay ball", "name": "Heuball", "sprite": "hayball", "rest": [16, 31], "fun": "Kick! The hay ball rolls and rolls!", "play": [{"f": "zebra", "a": [24, 19], "t": 0.5, "fx": {"f": "hayball", "a": [30, 44], "b": [14, 30]}}, {"f": "zebra", "a": [24, 19], "b": [18, 21], "t": 0.6, "fx": {"f": "hayball", "a": [14, 30]}}, {"f": "zebra", "a": [18, 21], "b": [18, 19], "t": 0.2, "rot": [0, -12], "fx": {"f": "hayball", "a": [14, 30], "b": [6, 31]}}, {"f": "zebra", "a": [18, 19], "b": [18, 21], "t": 0.2, "rot": [-12, 0], "fx": {"f": "hayball", "a": [6, 31]}}, {"f": "zebra", "a": [18, 21], "b": [10, 21], "t": 0.6, "fx": {"f": "hayball", "a": [6, 31]}}, {"f": "zebra", "a": [10, 21], "b": [10, 19], "t": 0.2, "flip": true, "rot": [0, 12], "fx": {"f": "hayball", "a": [6, 31], "b": [16, 31]}}, {"f": "zebra", "a": [10, 19], "b": [10, 21], "t": 0.2, "flip": true, "rot": [12, 0], "fx": [{"f": "hayball", "a": [16, 31]}, {"f": "heart", "a": [16, 16], "b": [16, 8]}]}, {"f": "zebra", "a": [10, 21], "b": [24, 19], "t": 0.9, "flip": true, "fx": {"f": "hayball", "a": [16, 31]}}]}], "tiger": [{"en": "cardboard box", "name": "Pappkarton", "sprite": "box", "rest": [44, 28], "fun": "Hide and seek! I'm in the box!", "play": [{"f": "tiger", "a": [18, 21], "t": 0.5, "fx": {"f": "box", "a": [34, 44], "b": [44, 28]}}, {"f": "tiger", "a": [18, 21], "b": [32, 21], "t": 0.8, "flip": true, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [32, 21], "b": [38, 14], "t": 0.25, "flip": true, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [38, 14], "b": [41, 22], "t": 0.25, "flip": true, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [41, 22], "t": 1.0, "flip": true, "fx": [{"f": "box", "a": [44, 28]}, {"f": "heart", "a": [46, 18], "b": [46, 10]}]}, {"f": "tiger", "a": [41, 22], "b": [36, 16], "t": 0.25, "fx": {"f": "box", "a": [44, 28]}}, {"f": "tiger", "a": [36, 16], "b": [18, 21], "t": 0.9, "fx": {"f": "box", "a": [44, 28]}}]}, {"en": "coconut", "name": "Kokosnuss", "sprite": "coconut", "rest": [46, 32], "fun": "Bat, bat – the coconut rolls!", "play": [{"f": "tiger", "a": [18, 21], "t": 0.5, "fx": {"f": "coconut", "a": [34, 44], "b": [20, 31]}}, {"f": "tiger", "a": [18, 21], "b": [14, 23], "t": 0.4, "fx": {"f": "coconut", "a": [20, 31], "b": [36, 31]}}, {"f": "tiger", "a": [14, 23], "b": [30, 23], "t": 0.7, "flip": true, "fx": {"f": "coconut", "a": [36, 31], "b": [46, 32]}}, {"f": "tiger", "a": [30, 23], "b": [36, 22], "t": 0.4, "flip": true, "fx": {"f": "coconut", "a": [46, 32]}}, {"f": "tiger", "a": [36, 22], "b": [36, 19], "t": 0.2, "flip": true, "fx": {"f": "coconut", "a": [46, 32]}}, {"f": "tiger", "a": [36, 19], "b": [36, 22], "t": 0.2, "flip": true, "fx": [{"f": "coconut", "a": [46, 32]}, {"f": "heart", "a": [42, 18], "b": [42, 10]}]}, {"f": "tiger", "a": [36, 22], "b": [18, 21], "t": 0.9, "fx": {"f": "coconut", "a": [46, 32]}}]}], "giraffe": [{"en": "leafy branch", "name": "Blätterzweig", "sprite": "branch", "fun": "Munch, munch – fresh leaves!", "play": [{"f": "giraffe", "a": [18, 12], "b": [32, 8], "t": 1.0, "flip": true}, {"f": "giraffe", "a": [32, 8], "t": 0.6, "flip": true, "fx": {"f": "branch", "a": [54, -8], "b": [42, 4]}}, {"f": "giraffe", "a": [32, 7], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 4]}}, {"f": "giraffe", "a": [32, 5], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 4]}}, {"f": "giraffe", "a": [32, 7], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 5]}}, {"f": "giraffe", "a": [32, 5], "t": 0.35, "flip": true, "fx": {"f": "branch", "a": [42, 5]}}, {"f": "giraffe", "a": [32, 8], "t": 0.5, "flip": true, "fx": {"f": "heart", "a": [40, 4], "b": [40, -4]}}, {"f": "giraffe", "a": [32, 8], "b": [18, 12], "t": 1.0}]}, {"en": "hanging ball", "name": "Hängeball", "sprite": "hangball", "fun": "Bonk! The ball swings back and forth!", "play": [{"f": "giraffe", "a": [18, 12], "b": [30, 8], "t": 1.0, "flip": true, "fx": {"f": "hangball", "a": [42, -10], "b": [42, 0]}}, {"f": "giraffe", "a": [30, 8], "t": 0.4, "flip": true, "fx": {"f": "hangball", "a": [42, 0]}}, {"f": "giraffe", "a": [30, 5], "t": 0.2, "flip": true, "fx": {"f": "hangball", "a": [42, 0], "b": [46, -1]}}, {"f": "giraffe", "a": [30, 8], "t": 0.3, "flip": true, "fx": {"f": "hangball", "a": [46, -1], "b": [40, 0]}}, {"f": "giraffe", "a": [30, 8], "t": 0.3, "flip": true, "fx": {"f": "hangball", "a": [40, 0], "b": [45, -1]}}, {"f": "giraffe", "a": [30, 5], "t": 0.2, "flip": true, "fx": {"f": "hangball", "a": [45, -1], "b": [47, -2]}}, {"f": "giraffe", "a": [30, 8], "t": 0.3, "flip": true, "fx": {"f": "hangball", "a": [47, -2], "b": [40, 0]}}, {"f": "giraffe", "a": [30, 8], "t": 0.6, "flip": true, "fx": [{"f": "hangball", "a": [40, 0], "b": [42, 0]}, {"f": "heart", "a": [38, 4], "b": [38, -4]}]}, {"f": "giraffe", "a": [30, 8], "b": [18, 12], "t": 1.0, "fx": {"f": "hangball", "a": [42, 0], "b": [42, -12]}}]}], "lion": [{"en": "pumpkin", "name": "Kürbis", "sprite": "pumpkin", "rest": [4, 30], "fun": "Roar! What a big pumpkin!", "play": [{"f": "lion", "a": [26, 22], "t": 0.5, "fx": {"f": "pumpkin", "a": [30, 44], "b": [8, 30]}}, {"f": "lion", "a": [26, 22], "b": [18, 22], "t": 0.8, "fx": {"f": "pumpkin", "a": [8, 30]}}, {"f": "lion", "a": [18, 22], "b": [18, 20], "t": 0.2, "rot": [0, -8], "fx": {"f": "pumpkin", "a": [8, 30]}}, {"f": "lion", "a": [18, 20], "b": [18, 22], "t": 0.2, "rot": [-8, 0], "fx": {"f": "pumpkin", "a": [8, 30], "b": [6, 30]}}, {"f": "lion", "a": [18, 22], "b": [18, 20], "t": 0.2, "rot": [0, -8], "fx": {"f": "pumpkin", "a": [6, 30]}}, {"f": "lion", "a": [18, 20], "b": [18, 22], "t": 0.2, "rot": [-8, 0], "fx": {"f": "pumpkin", "a": [6, 30], "b": [4, 30]}}, {"f": "lion_roar", "a": [18, 22], "t": 0.9, "sound": "roar", "fx": {"f": "pumpkin", "a": [4, 30]}}, {"f": "lion", "a": [18, 22], "b": [26, 22], "t": 0.8, "flip": true, "fx": [{"f": "pumpkin", "a": [4, 30]}, {"f": "heart", "a": [22, 18], "b": [22, 10]}]}]}, {"en": "big ball", "name": "großer Ball", "sprite": "bigball", "rest": [20, 31], "fun": "Chase and catch – what a game!", "play": [{"f": "lion", "a": [26, 22], "t": 0.5, "fx": {"f": "bigball", "a": [40, 44], "b": [24, 30]}}, {"f": "lion", "a": [26, 22], "b": [18, 24], "t": 0.5, "fx": {"f": "bigball", "a": [24, 30], "b": [8, 30]}}, {"f": "lion", "a": [18, 24], "b": [10, 22], "t": 0.5, "fx": {"f": "bigball", "a": [8, 30], "b": [14, 25]}}, {"f": "lion", "a": [10, 22], "t": 0.3, "fx": {"f": "bigball", "a": [14, 25], "b": [20, 31]}}, {"f": "lion_roar", "a": [10, 22], "t": 0.9, "flip": true, "sound": "roar", "fx": {"f": "bigball", "a": [20, 31]}}, {"f": "lion", "a": [10, 22], "b": [26, 22], "t": 1.0, "flip": true, "fx": [{"f": "bigball", "a": [20, 31]}, {"f": "heart", "a": [20, 18], "b": [20, 10]}]}]}]};
+/* ---------- Tropenhaus: Bewegungsabläufe (64×44, a/b = linke obere Ecke des Bildes) ---------- */
+Object.assign(ROUTINES, {
+  redpanda: [
+    { f: "redpanda", a: [14, 22], t: 1.2 },
+    { f: "redpanda_w", a: [14, 22], b: [22, 22], t: 1.2, flip: true },
+    { f: "redpanda_climb", a: [24, 20], b: [24, -2], t: 2.2 },                       // den Baumstamm hinauf
+    { f: "redpanda_w", a: [22, 5], b: [27, 5], t: 0.8, flip: true },                 // oben auf der Plattform
+    { f: "redpanda_sleep", a: [27, 7], t: 3.4, fx: Z([38, 2], [36, -4]) },
+    { f: "redpanda", a: [27, 5], t: 0.7, flip: true },
+    { f: "redpanda_climb", a: [24, -2], b: [24, 20], t: 1.6 },                       // wieder hinunter
+    { f: "redpanda_w", a: [22, 22], b: [44, 22], t: 1.8, flip: true },
+    { f: "redpanda_climb", a: [50, 20], b: [50, 4], t: 1.8 },                        // den Bambus hinauf
+    { f: "redpanda_climb_b", a: [50, 4], t: 1.0 },
+    { f: "redpanda_climb", a: [50, 4], b: [50, 20], t: 1.4 },
+    { f: "redpanda_w", a: [44, 22], b: [14, 22], t: 2.6 }
+  ],
+  panda: [
+    { f: "panda_chew", a: [16, 20], t: 3.2 },                                        // knabbert Bambus
+    { f: "panda", a: [16, 20], t: 0.8 },
+    { f: "panda_walk", a: [14, 24], b: [28, 24], t: 2.0, flip: true },
+    { f: "panda_ball", a: [30, 24], b: [42, 24], t: 0.9, rot: [0, 360] },            // Purzelbaum
+    { f: "panda_lie", a: [40, 25], t: 2.6 },                                         // auf dem Rücken, Füße in der Luft
+    { f: "panda", a: [42, 20], t: 0.6 },
+    { f: "panda_walk", a: [40, 24], b: [15, 24], t: 2.8 },
+    { f: "panda", a: [16, 20], t: 0.6 }
+  ],
+  croc: [
+    { f: "croc", a: [8, 29], t: 2.4 },
+    { f: "croc_snap", a: [7, 26], t: 0.6, sound: "snap" },                           // schnappt zu
+    { f: "croc", a: [8, 29], t: 0.9 },
+    { f: "croc_w", a: [8, 29], b: [14, 22], t: 1.4 },
+    { f: "croc_swim", a: [14, 20], b: [34, 12], t: 3.0, flip: true },                // nur Augen und Rücken schauen heraus
+    { f: "croc_swim", a: [34, 12], b: [26, 20], t: 2.4 },
+    { f: "croc_swim", a: [26, 20], b: [30, 21], t: 0.8, flip: true },
+    { f: "croc_w", a: [30, 23], b: [32, 29], t: 1.0, flip: true },
+    { f: "croc", a: [32, 29], t: 2.0, flip: true },
+    { f: "croc_w", a: [32, 29], b: [8, 29], t: 2.6 }
+  ],
+  orangutan: [
+    { f: "orangutan", a: [35, 12], t: 2.0 },
+    { f: "orangutan_hang", a: [36, 11], b: [10, 11], t: 3.6 },                      // hangelt am Seil entlang
+    { f: "orangutan_hang", a: [5, 11], b: [5, 16], t: 1.0 },                         // klettert am Baum hinunter
+    { f: "orangutan_walk", a: [6, 25], b: [18, 25], t: 1.6, flip: true },
+    { f: "orangutan_lie", a: [19, 16], t: 3.6, fx: Z([22, 10], [20, 4]) },           // döst in der Hängematte
+    { f: "orangutan_walk", a: [22, 25], b: [33, 25], t: 1.4, flip: true },
+    { f: "orangutan_hang", a: [36, 20], b: [36, 11], t: 0.9 },
+    { f: "orangutan", a: [35, 12], t: 0.6 }
+  ],
+  chameleon: [
+    { f: "chameleon", a: [40, 12], t: 1.4, fx: { f: "tr_fly", a: [8, 4], b: [16, 10] } },
+    { f: "chameleon_w", a: [40, 12], b: [26, 14], t: 4.0, fx: { f: "tr_fly", a: [16, 10], b: [12, 18] } },
+    { f: "chameleon", a: [26, 14], t: 1.0, fx: { f: "tr_fly", a: [12, 18], b: [13, 18] } },
+    { f: "chameleon_tongue", a: [14, 14], t: 0.3, sound: "zip" },                    // Zunge schnellt heraus: Fliege gefangen
+    { f: "chameleon", a: [26, 14], t: 0.5 },
+    { f: "chameleon_go", a: [26, 14], t: 0.4 },                                      // Farbwechsel: grün → orange
+    { f: "chameleon_o", a: [26, 14], t: 2.0 },
+    { f: "chameleon_o_w", a: [26, 14], b: [44, 12], t: 4.0, flip: true },
+    { f: "chameleon_go", a: [44, 12], t: 0.4, flip: true },
+    { f: "chameleon", a: [44, 12], t: 1.4, flip: true },
+    { f: "chameleon_gt", a: [44, 12], t: 0.4, flip: true },                          // grün → türkis
+    { f: "chameleon_t", a: [44, 12], t: 2.2, flip: true },
+    { f: "chameleon_gt", a: [44, 12], t: 0.4, flip: true },
+    { f: "chameleon_w", a: [44, 12], b: [40, 12], t: 1.2 }
+  ],
+  snake: [
+    { f: "snake", a: [25, 8], t: 2.4 },                                              // eingerollt, züngelt
+    { f: "snake_rear", a: [26, 0], t: 1.8, sound: "hiss" },                          // richtet sich auf
+    { f: "snake", a: [25, 8], t: 0.8 },
+    { f: "snake_s", a: [28, 14], b: [36, 20], t: 1.8, flip: true },                  // schlängelt
+    { f: "snake", a: [42, 20], t: 0.8 },                                              // rollt sich ein und dreht um
+    { f: "snake_s", a: [40, 28], b: [2, 28], t: 4.0, fx: { f: "tr_logfront", a: [24, 30] } },   // durch den hohlen Baumstamm
+    { f: "snake", a: [3, 21], t: 0.8 },
+    { f: "snake_s", a: [4, 22], b: [16, 12], t: 2.2, flip: true },
+    { f: "snake", a: [25, 8], t: 0.6 }
+  ],
+  tapir: [
+    { f: "tapir", a: [8, 25], t: 1.6 },
+    { f: "tapir_sniff", a: [8, 25], t: 1.2 },                                        // schnuppert mit dem Rüssel
+    { f: "tapir_w", a: [8, 25], b: [30, 16], t: 2.6, flip: true },
+    { f: "tapir_bath", a: [34, 14], t: 3.6, flip: true, fx: { f: "tr_mud", a: [31, 21] } },   // Schlammbad
+    { f: "tapir_w", a: [34, 17], b: [38, 25], t: 1.2, flip: true },
+    { f: "tapir_sniff", a: [38, 25], t: 1.0, flip: true },
+    { f: "tapir_w", a: [38, 25], b: [8, 25], t: 3.0 }
+  ],
+  parrot: [
+    { f: "parrot", a: [15, 3], t: 1.6 },
+    { f: "parrot_bob", a: [15, 2], t: 0.3 }, { f: "parrot", a: [15, 3], t: 0.3 }, { f: "parrot_bob", a: [15, 2], t: 0.3 },   // nickt
+    { f: "parrot", a: [15, 3], t: 1.8, sound: "squawk", fx: { f: "tr_hello", a: [26, 0] } },                                  // „HELLO!“
+    { f: "parrot_fly", a: [16, 4], b: [40, 4], t: 1.4, flip: true },
+    { f: "parrot", a: [42, 0], t: 1.8, flip: true },
+    { f: "parrot_fly", a: [40, 4], b: [30, 10], t: 1.0 },
+    { f: "parrot", a: [31, 11], t: 1.2 },
+    { f: "parrot_bob", a: [31, 10], t: 0.3 }, { f: "parrot", a: [31, 11], t: 0.6 },
+    { f: "parrot_fly", a: [30, 8], b: [14, 2], t: 1.2 },
+    { f: "parrot", a: [15, 3], t: 0.4 }
+  ]
+});
+/* Spielzeug der Tropentiere: das Spiel beginnt und endet dort, wo die Runde des Tiers beginnt */
+Object.assign(TOYS, {
+  redpanda: { en: "ball", name: "Ball", sprite: "tr_ball", verb: "Ball rollen", rest: [44, 30], fun: "Catch the ball!" },
+  panda: { en: "ice cake", name: "Eistorte", sprite: "tr_icecake", verb: "Eistorte hinstellen", rest: [34, 31], fun: "Yummy, a cold ice cake!" },
+  croc: { en: "floating ball", name: "Schwimmball", sprite: "tr_ball", verb: "Ball ins Wasser werfen", rest: [44, 14], fun: "Snap! Got the ball!" },
+  orangutan: { en: "coconut", name: "Kokosnuss", sprite: "tr_coconut", verb: "Kokosnuss geben", rest: [28, 32], fun: "Knock, knock – a coconut!" },
+  chameleon: { en: "soap bubbles", name: "Seifenblasen", sprite: "tr_bubblewand", verb: "Seifenblasen pusten", fun: "Pop, pop, pop!" },
+  snake: { en: "heat stone", name: "Wärmestein", sprite: "tr_heatrock", verb: "Wärmestein hinlegen", fixed: true, rest: [27, 14], fun: "Ahh, nice and warm!" },
+  tapir: { en: "sprinkler", name: "Rasensprenger", sprite: "tr_sprinkler", verb: "Rasensprenger aufstellen", fixed: true, rest: [46, 30], fun: "Splash! What a shower!" },
+  parrot: { en: "bell", name: "Glöckchen", sprite: "tr_bell", verb: "Glöckchen aufhängen", fixed: true, rest: [21, 17], fun: "Ding-dong! Hello!" }
+});
+const BUB = (a, b) => ({ f: "tr_soapbubble", a, b });
+Object.assign(PLAYS, {
+  redpanda: [
+    { f: "redpanda", a: [14, 22], t: 0.6, fx: { f: "tr_ball", a: [58, 30], b: [44, 30] } },
+    { f: "redpanda_w", a: [14, 22], b: [32, 22], t: 1.2, flip: true, fx: { f: "tr_ball", a: [44, 30] } },
+    { f: "redpanda_w", a: [32, 22], b: [38, 20], t: 0.4, flip: true, fx: { f: "tr_ball", a: [44, 30], b: [54, 29] } },
+    { f: "redpanda_w", a: [38, 20], b: [44, 22], t: 0.6, flip: true, fx: { f: "tr_ball", a: [54, 29], b: [56, 30] } },
+    { f: "redpanda", a: [44, 22], t: 0.8, flip: true, fx: { f: "tr_ball", a: [56, 30] } },
+    { f: "redpanda_w", a: [44, 22], b: [28, 22], t: 1.0, fx: { f: "tr_ball", a: [56, 30], b: [40, 30] } },
+    { f: "redpanda_w", a: [28, 22], b: [14, 22], t: 1.2, fx: { f: "tr_ball", a: [40, 30], b: [44, 30] } }
+  ],
+  panda: [
+    { f: "panda", a: [16, 20], t: 0.6, fx: { f: "tr_icecake", a: [34, 31] } },
+    { f: "panda_walk", a: [14, 24], b: [22, 24], t: 1.0, flip: true, fx: { f: "tr_icecake", a: [34, 31] } },
+    { f: "panda_chew", a: [24, 20], t: 2.4, fx: { f: "tr_icecake", a: [34, 31] } },
+    { f: "panda_ball", a: [24, 24], b: [12, 24], t: 0.9, rot: [0, -360], fx: { f: "tr_icecake", a: [34, 31] } },
+    { f: "panda", a: [16, 20], t: 0.6, fx: { f: "tr_icecake", a: [34, 31] } }
+  ],
+  croc: [
+    { f: "croc", a: [8, 29], t: 0.5, fx: { f: "tr_ball", a: [50, 4], b: [44, 14] } },
+    { f: "croc_w", a: [8, 29], b: [14, 22], t: 1.0, fx: { f: "tr_ball", a: [44, 14] } },
+    { f: "croc_swim", a: [14, 20], b: [32, 14], t: 1.8, flip: true, fx: { f: "tr_ball", a: [44, 14], b: [44, 15] } },
+    { f: "croc_snap", a: [28, 8], t: 0.7, flip: true, sound: "snap", fx: { f: "tr_ball", a: [44, 14], b: [52, 6] } },
+    { f: "croc_swim", a: [32, 14], b: [14, 20], t: 1.8, fx: { f: "tr_ball", a: [52, 6], b: [44, 14] } },
+    { f: "croc_w", a: [14, 22], b: [8, 29], t: 1.0, fx: { f: "tr_ball", a: [44, 14] } }
+  ],
+  orangutan: [
+    { f: "orangutan", a: [35, 12], t: 0.5, fx: { f: "tr_coconut", a: [52, 4], b: [44, 32] } },
+    { f: "orangutan_hang", a: [36, 20], b: [36, 22], t: 0.6, fx: { f: "tr_coconut", a: [44, 32] } },
+    { f: "orangutan_walk", a: [36, 25], b: [30, 25], t: 0.8, fx: { f: "tr_coconut", a: [44, 32], b: [28, 32] } },
+    { f: "orangutan", a: [26, 21], t: 0.5, fx: { f: "tr_coconut", a: [28, 32], b: [30, 18] } },
+    { f: "orangutan", a: [26, 21], t: 0.4, sound: "snap", fx: { f: "tr_coconut", a: [30, 18], b: [30, 31] } },
+    { f: "orangutan", a: [26, 21], t: 0.5, fx: { f: "tr_coconut", a: [30, 31], b: [28, 32] } },
+    { f: "orangutan_hang", a: [36, 20], b: [36, 11], t: 0.9, fx: { f: "tr_coconut", a: [28, 32] } },
+    { f: "orangutan", a: [35, 12], t: 0.6, fx: { f: "tr_coconut", a: [28, 32] } }
+  ],
+  chameleon: [
+    { f: "chameleon", a: [40, 12], t: 0.8, fx: [BUB([10, 30], [20, 16]), BUB([20, 34], [26, 22])] },
+    { f: "chameleon_tongue", a: [28, 12], t: 0.3, sound: "zip", fx: [{ f: "tr_pop", a: [27, 15] }, BUB([26, 22], [30, 18])] },
+    { f: "chameleon_go", a: [40, 12], t: 0.4, fx: [BUB([30, 18], [30, 15])] },
+    { f: "chameleon_o_tongue", a: [28, 12], t: 0.3, sound: "zip", fx: [{ f: "tr_pop", a: [27, 15] }, BUB([14, 30], [24, 20])] },
+    { f: "chameleon_o", a: [40, 12], t: 0.8, fx: [BUB([24, 20], [28, 16])] },
+    { f: "chameleon_o_tongue", a: [28, 12], t: 0.3, sound: "zip", fx: [{ f: "tr_pop", a: [27, 15] }] },
+    { f: "chameleon_gt", a: [40, 12], t: 0.4 },
+    { f: "chameleon_t", a: [40, 12], t: 1.4 },
+    { f: "chameleon_gt", a: [40, 12], t: 0.4 },
+    { f: "chameleon", a: [40, 12], t: 0.5 }
+  ],
+  snake: [
+    { f: "snake", a: [25, 8], t: 0.6, fx: { f: "tr_heatglow", a: [29, 11], b: [29, 6] } },
+    { f: "snake_rear", a: [26, 0], t: 1.2, sound: "hiss", fx: { f: "tr_heatglow", a: [29, 11], b: [29, 6] } },
+    { f: "snake", a: [25, 8], t: 2.4, fx: { f: "tr_heatglow", a: [29, 11], b: [29, 4] } }
+  ],
+  tapir: [
+    { f: "tapir", a: [8, 25], t: 0.5 },
+    { f: "tapir_w", a: [8, 25], b: [30, 23], t: 1.8, flip: true },
+    { f: "tapir_sniff", a: [30, 23], t: 2.6, flip: true, fx: { f: "tr_spray", a: [43, 25] } },
+    { f: "tapir", a: [30, 23], t: 1.0, flip: true, fx: { f: "tr_spray", a: [43, 25] } },
+    { f: "tapir_w", a: [30, 23], b: [8, 25], t: 1.8 }
+  ],
+  parrot: [
+    { f: "parrot", a: [15, 3], t: 0.5 },
+    { f: "parrot_bob", a: [15, 2], t: 0.4, sound: "bell", fx: { f: "tr_notes", a: [24, 8], b: [26, 2] } },
+    { f: "parrot", a: [15, 3], t: 0.5, fx: { f: "tr_notes", a: [26, 2], b: [28, -2] } },
+    { f: "parrot_bob", a: [15, 2], t: 0.4, sound: "bell", fx: { f: "tr_notes", a: [24, 8], b: [26, 2] } },
+    { f: "parrot", a: [15, 3], t: 1.6, sound: "squawk", fx: { f: "tr_hello", a: [26, 0] } }
+  ]
+});
 const TOY_SETS = {};
 Object.keys(TOYS).forEach(id => { TOY_SETS[id] = [Object.assign({ play: PLAYS[id] }, TOYS[id])].concat(TOY_MORE[id] || []); });
 
@@ -4551,12 +4934,12 @@ const Routine = {
       wrap.className = "actor " + cls;
       wrap.style.width = (100 * s.w / 64) + "%";
       if (opts.delay) wrap.style.animationDelay = (-r.T * opts.delay).toFixed(2) + "s";
-      const c = Pix.icon(f); c.className = "px-frame f-" + f + (ANIMALS.some(a => a.id === f) || f === "lioness" ? " step" : "") + (opts.frameClass ? " " + opts.frameClass : "");
+      const c = Pix.icon(f); c.className = "px-frame f-" + f + ((ANIMALS.some(a => a.id === f) && !TROP_SPR[f]) || f === "lioness" ? " step" : "") + (opts.frameClass ? " " + opts.frameClass : "");
       const pad = Pix.padOf(f); if (pad) c.style.marginTop = (-100 * pad / s.w).toFixed(3) + "%";   // Horn/Flügel ragen nach oben heraus
       Pix.widen(c, s.w);
       wrap.appendChild(c);
-      const alt = FABLE_ALT_FRAME[f];
-      if (alt && (Pix.form(f) || "").startsWith("fable:")) {   // im Fabelwesen-Aussehen: zwei Bilder im Wechsel
+      const alt = FABLE_ALT_FRAME[f] || TROP_ALT[f];
+      if (alt && (TROP_ALT[f] || (Pix.form(f) || "").startsWith("fable:"))) {   // im Fabelwesen-Aussehen: zwei Bilder im Wechsel
         const fl = /_flick$/.test(alt) ? " flick" : "";
         const c2 = Pix.icon(alt); c2.className = "px-frame alt-b f-" + alt + fl; c.classList.add("alt-a"); if (fl) c.classList.add("flick");
         const p2 = Pix.padOf(alt); if (p2) c2.style.marginTop = (-100 * p2 / s.w).toFixed(3) + "%";
@@ -4621,6 +5004,26 @@ const REVIEW_XP = {
 /* Jedes fertige Päckchen bringt beim Wiederholen alle 3 Tage einmal volle XP (wie beim Lernen).
    Dazwischen gilt die Staffel oben. So können Kinder, die schon bis zur aktuellen Buchseite gelernt haben, weiter gut Punkte sammeln. */
 const PACK_FULL = { DAYS: 3, xp: { correct: 10, retry: 5, lesson: 50, combo: 5, label: "volle XP", en: "full XP" } };
+/* ---------- Tropenhaus (zweite Welt) ----------
+   Ein Gehege wird frei, wenn genug Happy-Zoo-Tage und Power-Zoo-Tage INSGESAMT gesammelt sind (nicht in Folge –
+   ein verpasster Tag wirft nichts zurück). Dann kann es für XP gebaut werden. Mit jedem gebauten Tropenhaus-Gehege
+   übernimmt Mio als Pfleger ein Zoo-Gehege (Füttern und Putzen); dort bleibt nur das Spielzeug für Power-Zoo. */
+const TROPEN = [
+  { id: "redpanda", name: "Roter Panda", en: "red panda", enPl: "red pandas", happy: 10, power: 5, xp: 300, food: "bamboo", er: "Er", sie: "ihn", der: "Der Rote Panda", fuer: "den Roten Panda", geh: "Rotpanda", eye: [3, 5], pos: [14, 22] },
+  { id: "panda", name: "Panda", en: "panda", enPl: "pandas", happy: 15, power: 8, xp: 400, food: "bamboo", er: "Er", sie: "ihn", der: "Der Panda", fuer: "den Panda", geh: "Panda", eye: [5, 5], pos: [16, 20] },
+  { id: "croc", name: "Krokodil", en: "crocodile", enPl: "crocodiles", happy: 21, power: 12, xp: 500, food: "meat", er: "Es", sie: "es", der: "Das Krokodil", fuer: "das Krokodil", geh: "Krokodil", eye: [5, 2], pos: [8, 29] },
+  { id: "orangutan", name: "Orang-Utan", en: "orangutan", enPl: "orangutans", happy: 28, power: 16, xp: 600, food: "fruit", er: "Er", sie: "ihn", der: "Der Orang-Utan", fuer: "den Orang-Utan", geh: "Orang-Utan", eye: [7, 4], pos: [35, 12] },
+  { id: "chameleon", name: "Chamäleon", en: "chameleon", enPl: "chameleons", happy: 35, power: 20, xp: 700, food: "insects", er: "Es", sie: "es", der: "Das Chamäleon", fuer: "das Chamäleon", geh: "Chamäleon", eye: [4, 4], pos: [40, 12] },
+  { id: "snake", name: "Schlange", en: "snake", enPl: "snakes", happy: 42, power: 25, xp: 800, food: "meat", er: "Sie", sie: "sie", der: "Die Schlange", fuer: "die Schlange", geh: "Schlangen", eye: [12, 2], pos: [25, 8] },
+  { id: "tapir", name: "Tapir", en: "tapir", enPl: "tapirs", happy: 50, power: 30, xp: 900, food: "fruit", er: "Er", sie: "ihn", der: "Der Tapir", fuer: "den Tapir", geh: "Tapir", eye: [7, 5], pos: [8, 25] },
+  { id: "parrot", name: "Papagei", en: "parrot", enPl: "parrots", happy: 60, power: 36, xp: 1000, food: "fruit", er: "Er", sie: "ihn", der: "Der Papagei", fuer: "den Papagei", geh: "Papageien", eye: [5, 3], pos: [15, 3] }
+];
+TROPEN.forEach(t => { t.habitat = "tropen"; t.trop = true; });
+/* Reihenfolge, in der Mio als Pfleger die Zoo-Gehege übernimmt */
+const KEEPER_ORDER = ["penguin", "seal", "owl", "elephant", "zebra", "tiger", "giraffe", "lion"];
+const FOOD_NAMES_DE = { bamboo: "Bambus", fruit: "Früchte", insects: "Insekten", meat: "Fleisch", fish: "Fisch", feed: "Kraftfutter" };
+/* Vorschaubilder der Tropenhaus-Gehege (64×44, Entwurf) */
+const TROPEN_PREV = {"redpanda": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAGEUlEQVR4Xr1ZT0hjRxif1SRFG80zmlgP68ZAQBLFBnarhyIe2kLpQS1S2sOWJbCXBWFPC4H2UguCJ2FvtQRhLz0sa/e6lCKyh9VS/NNNEFLUtV1oYsy+qCiNEcq87+V7k/fmzZtkQ38Izps3mfl933zfN98379q9Xz8jTYKaP1OC3iZNJosW2YFVqPkzu59Isi8elmAGwVTycMHQT365IIQ8+6iN/SW384udVkIuZEbaz+l51k/XQYHlV7eO1Hcge5B7srob8PtYTUOnSRnN6mTXeps59R0ADPzw5wDD90hrf/AY/utoXucRrtXYnBszAULINXDigR8Pnk90yVueFUoPNT+1QE3xf8D0VnljJhDw+3QTCijvWlftDnZKUnFkDwPEUHraZIbVmEOxxIlCE7f6iauVEDJ8Q4GGFap6rqrn2K8WLsS6t3vLklYLF60tbqvWkA82WNiHUaTuarWKoSjtitJuEiw7XxNhTY98RdRKfpw/Oc6f8Ifa8DEEMG9f5UqfqHJltO2RnT9L720iafZR3hRFsOFjRCHc5eVHNHSGBtuxIZzYwPp0jBAPIbru8dFWqXIQ86k1Ic1a7tweDA11GA05RJLexLbOPjVSJoQktj2Rb30Hu+cHu4a3AOyc1dzP42PaTyqAcaSz1oJbZgF3eWCZ3tsE9tDIzpWoLoj+lnV62Cj8g1dmX+fxMe0nNSHtSK8jfquFC2vcDA11ZFdK69OxxLYnNVLW7IciO0czH/e0sdXoJ6mRcvThAxg2Nr4YSTaSCFIBMLsCiG2Or6oq0dGVdLqqZ5BBN6cVT5boan6xdj8zuxB9+CAzuyBjns4+4O83UiBCiO4DTEMGrI6tSI2U4U8wlZ1j2PEBy6/JhRqG0tP2/odtW+Q4Fo6DA2gNakuCOcF+xsYXCaExoN40BJJZKQG6g52CUPjVfgvZ/5cQ8uk7XvIl+e6nk1g4LqAOlgO8gXrDigv4fRwBrDZXbyCvuCtfZ/hnvEsLr4SQqagWrCb9XPYQK2FdgQ8cFUscAe7cHlzdfE0qV9jgrqH0tMGm7+wUagd4XJf6tBV3BV5hjyN1AKsyMR8pE+ICTTY96Y89LRq6zJwBb9elyySJ69JlVTyr7AbA32hxrBAnvZGkF6jf7MtHkt6paHkqWoaeqWjZajOiBE4CdZ8DMrEC1Pz3GxJ7WgQOQB2PCHl0BzvBB5T3DGdgf04FoOfABi3rYDcnbvXL+IA87DxVBsf5E/SBqY91YmYBEMf5k+akvlWkJ/207lHPrcVDs2D2AXHEbEA8bunTRHCcePnR7sHLUwjA0GC3iLv2zxka2hGmRy6wmOwOdor1IuBDCE+AenMhbi3mKAMWkxiF7Ip6MZ+aHbCbwhGQeGKejLl0XXC8GeCiRoDGpsBajFYwWl2f2PZAJAU4GokM7A4fUS609HkGpxakXNl5WkOOrqTXp2PQiIXjWujU8xxTYKg3qhq50HO9WGcFts2FsnOlF2v3YWhmdiFRvTJhJWEvTsBsaDlWLe0FYNMHx1SiObkQllGYBhvVlpZdjq7Qc1Y/a8Px7PyZYNPYPak31UWsPv5rYuZ6I8mcuEwBvE2WLy4/EBMz1/lhFOJuJOkdG18EfWPpzUVqpJzY9kAtFgvHY+F4g+xdrXB5+PvaP+xC4nPA1gfUwundJ9HVzddoM6kRKKZqziwA7AnIYGXvePUL9y6hoQ6ag2mgj4O6szboA5i9ICH0Y7tqi7grbOGCkElgKemXp6GhDtPZ7wj9HFAUozBd/e0QbrWwgWYNwkByz3K19tQL0DeyR/UjDaWnbWv/CK/bkLDxiUmwJHtCgwwVd6Wi6RslgR7rJPKne2iwHf+s85gOWfz2JRWFTDYQSXrhBLCeCVYHkLSfhmEI4FveM80yHOr64+ANt/Nmn9a9nIe3w6EuX582cjnv/T5+N3+DS2gp+Orsm00YbzezLIfqOP0bWXPBCpDLqb29Csy/FHzFXah4WDLdDsog4PfxPzEBTBem7FdRR+RyKo7p7VXYRy4c2bOrY/uoSK+NbW8lTJPCaDsIvrnDDuRyqqMYXMUB2NVNTP4DZ6qs/nWaYIsAAAAASUVORK5CYII=", "panda": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAE80lEQVR4XtVZz2sbRxSeVKuAN6o0kSw5l7oyrRRRGkgOCpj04EPopWBoML0FfMmltxwF7a2g/6HuwZCrccCHHkIIOjR1sA4tbQnCKo3iQhL9sDp2hATRFsrorUZvZ2d3R9K6TT8Eejs78+a9me+9N7t77stHn5GQwFo9momFpEwX7+h2HIO1el5DNK3vHp2ABh9V+jCg66cPB4SQBzcX8Ehl4xe/RAgZ6PT01nn+wTKfRzisP7u7p70D9UZzt1JLJxN4paFRWoywGvFc8+i0dwCw8u3vK8je9ki+vgP/NsJrbIu5ZtN5sJEmhJyDIF75rvHD2kV95s0JxvqcQtScWc/nP7852EinkwmbQml6AXStFZeJEaGLC3RxAWTcHpZMqUmpOY9+QLt74qDQJADYm8nF2AeOt00mzhiYwPr7/yGLGLi+075/9TwhpFHj7MwWODvDla9+kmKdQVg6IQYIwYXMiBAjsnm7kP343bOQOS1D0e8EioG3mDas89orX3EHQinpZwqfhGvXgX8hBrziarbYcMSAOF0RQuwYGGEqmbH+VP2Fftbhx7BpxwrwQpZcnhyBKtUjRzC4QBcdBz4BSk3l2FQmrsOuwHndAOarC5kbfIIR+ILhA1MQjlunldZpUC9PiHkVSzl69pBjAAPnbJ12nT5KnYz1P8hfOh77qTOvfBZSIlswIfIkYL56IVsw6SXFTeVYSk1hPZRRzXkVZyGgLFYHwO0+24qhzH2aY5VQjpUfKY9bp27rwSWpvV5WP1sq2xnrwxFaH5rR73BAf5p6uWdFLbC1Xu7BD2Rol6aH87O+9UoWYC4I8Cwk6oDOHKlM/MndF1bUAhX1cm+/ugfyanEdBCtqPbn7IlfiWQLSLiT7UCARgTvA68CB47lRCYkDxtAQpgPgcrW4brtnRFLJC0pChgjd1yp0cSH7YQq2KFeKGUO/AmIMjTu7H+nTIBA+8aBwQFlrWWcg0QDWO556T0wP8mRbxsdbeEDFVh63Tv1jVLrrs40KB5R8dRsBuHz5irAMyxhu5302B6BPPJkJqUxcOZh1BuCDcG+1uL5f3av++D3wHsuEkO17NWUxwtiIl5Tkefnq5WNzW3nLDUUd8BopFhJypRW1RNrBiQhubd4ueGUCKRnk8yv5vHy6utHfVA5301s3iL0gfMBp1AeiIAgTDw+fHR4+cw8RHbDRbnrrnkYFYPnh0opaxtDAPohbUCKgFMwJ/xoytQO5Ukz44C4FkyIwyrY+pj82t2+8UvMEoBkGnhRys22tuAy/OVdUwMdEHesrO3/6PdCIjVNaDIUM4liKYLi1deupDn90DPXC2gYvOwFB7LZ+69ZTyDNAd5GLBHnE3Xq5B48m/vCqMJoIiAH3ERzHAN/B8Ylov7qHA8AYGrmvE43fXjdqff+C4B+jgZg6iCE6xaE/V4qJLORoH1kfOP38sB2gNEYIeiMdBMxvt9yo9YX1gfV4NowMHlEA/uqNJskqPnB4PWH644yMxtit1GI3rwW/VtE/VP1XmMRAYvsPyYgr2Yu/Nv6atjH2zbU7rfeV/mxlnve++omQGTULcMPGF/Z7oXCBHWg22dISBf1bmefKibpHJ/jtoCbSyUS7e+JZB/ALU0IcX0UD0Wwy0WdpieJLJQKtx99khdzu8g/mng5ISqG3F3xe0MMONJss0A2AtHAAPLtkyT/R6Vh6n3WqhAAAAABJRU5ErkJggg==", "croc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEXElEQVR4XtVZT0gUURh/WYaRsuPS7oZSKWQHocDLQl1WJL0I4oKEChIFHdbbHhKKTpV16KCdFjIPEWweFnfq4MEilg4FXooCiQxajaT90zbSkoEQ8fzGb96+mXkzOztr6w/R5/vzve/33vf+/Wbf+Mt+4hKUbFHyN7pkzC7q7FbcgZItmjWx6X1hbQMsCEzZxwGo2vdikxCyeP4Q29Iw88L7/YRs2qlpbvPg4nHaDxK237u+pjoDK+nMfOqjz+thRxoyucFwK5PtqxKb6gwA2h98bmf8zW2ngwn4q8K9zBz25czm0pCPELIPFnH7w/TA+EX7kcdCySs0Ho5IZTV31grxJp5YGvL5vB41hHzSYXH34bG4WQXpiFSu90DYQSsOucKGrV0oPBYfjLSwHC7Mz4EtfaJcNHn9TV5/ua0QJWuAA+vx9d56Qko4hJN0TlhikFMfrttK/sVE8vGo2LlfhSxXocnr12eaQSNwfznNVkrdfT0YacGcO8+3wF05ts7mQyZnXSbrhJD+o0dJhI4CUOq+dk7MhEGJJ4YI7uRqBL6l6Vp0BUAJqKr0IkS++7pjpNMV+yxEIRQKdfcFry4u3WN/y7F4KNQt9iM6rK54OUanAqD3vrWNblwVDhzdRpVsse/VZlI6CT2BXUJoFIkdJYRMzY2iuxyqMd6IsPIZzgE6A9tHOr1KAHBIOA9WnixjbGBRdDjeMdJpWLQ7oATwdsUC5xcTHSOdcmyZCwZgYlikhysxw4ES8B73kKWS+wI7D2yMCqLCTsBUGO4c4PZucZC1tkm4JGoNcJkV7UKVbxHViBkWPq/HgkCFcDdm9LC4C9VU/Jg5I5qBao+fK6hWCLke/WajaXoOVIhdmz26jdJzYM/C1oOmlrHnCWiL+Mf3Aoz0wJ/sswb6xsPE/wLrAO9Vg+qURmD2cg8oBU8LqdlTPYSQR59kSIgBL1rLR6DNaixYBzANiTfxBNS0CCGgJMavQtbQe31bS5IOUEIApY63xRTY+tLwzoFRAKeaOPMePSFES7OZNb2I5Vu/LYevKgSUvML+cE6gEASakpJXDMUlEKNuRrRXNVTmrLl5lTBbMEpeuRRd4PQi8MNMXAK15npvvRzT5KkzsW0xT90sSSrxtXvomKqNBhO5s6NDlvMlhp4A+o2PaUMdiYNeegLIsXWUyUAbtX7QlAVctcDkUnQBRSGUicoyaAeVhpChyAxMko9HOUkYZKKpOQuxEaQnQ0lKT8nNELKEmcQtEJdYsDIrH0KStBsf59AD2GEwrMPDcbMis0FBh134wOEMMBuG2rWgCDE5Md14u8vlRVwWBLK7oEgPbRFPTkxzxafbmj+kf5ab2Xi760r2hCGZGf9q8cZbQhxaRpxua8a0GkLugiWQySiBgKoWz/hXDTsqrG04eBX6vB6RrMIJpuxXUUtkMtqBHwhI7L+GsPSe7R3TuQL9YG56F+KMQm0zCL65wwxkMoolDYCh0sz2znnyD2pNb5M0RQm7AAAAAElFTkSuQmCC", "orangutan": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAF3ElEQVR4XsVZTWsbRxgeK46x3I20kSWZEDfdHEyFnSLbBEPpoUaEXnKIXUxJjyq0kN5MwGC3zaGUGPwDGuoUq8cejIMPvYQiXLCJcSBx3QRUFJqN2zqRZClrR7GNkooy+65Go5nd0eirfVjk9Wg07/PM+zGzs22fxy+iJsFI59Wg0qTBZOGS7ViCkc47/USSfW57D0YQDCWPduj6wc+HCKHbF9z0L20bP9o6htChTE/nMTtun8F2iGB563xPywNJPbW0kgj4vPRMQyMzGc1qpG01MqblAcDZ+UdnKb4Z835kEf5aaF5jhtiqb8yNiQBCqA2S+Oz3+uroSexWv9vYxeEkA9WPQ06+vxX6xgE2pHbJmHDC+GZhYyIQ8HmtEAqob1ijm+yBGUBPYHtMI+lcK3ug7sQetBG73UFPd9Aj0JnJ7dlXoc3VLGo/Bpd27gTcbK5miZgWwXiGaLvZ3Mts7qWeOBDYtRGgJw4waYRGh06PDp0mXKGxdRqq2qX9Q1CRxAAgihBauf83M9PauRP6gxd1TD8f9xAb2fQ+M0ECu7aBZ+cBZ4rkKz46xfHKx302vU+zx76VsMuD9QBMFRnLChtuaMY2M5cCiKtcVbv2Augl3ZyqcqCTEefPvyugdT3/q3wJdtKghbpIgvFTpoXsyy72gLmkV9R+0ntgOffT253h9WfXQ5gigWEckIicUcIzShghNPXozlyvSCfGkflZ2vKB8nIahLqSsxV7rb7pKrtDLIDsrmxx8fejv+y/sUCTYAjhZY6SyugnygmiX6wthAu0tU9m82INWIDvjBdtVOwX/hvQalW/++7VTDxaRJVpGR8uRhw0wO695u10i3D3qjWDiU4tEnORTzDHxBUANrOsALoa2i4crUByNm/OvYVvr+DdNnwC4tGirYaAz8uWUbo+mmkKSdcSQOojhKJojTawsWkl3chgr9hwJrdnsxLXCsJjyrhD7gnEjXQaxKPFSMwVj+po0Iqc0JFutpSdw0NWAMOMoUV4fNf1mF/U+NKEkE0jcI3EXAhtl4haLQINsgJ4EkwLxGgG7YBtQe3rDnro7OoOepIoT2Z6IVzQhi1W+r3XCLWXVNkDJ7F4HbCFqnbRJJKz+YVwgb7onMNLgd9NysM/xVfW+uB3q373+uQOPcGEPd5WlpQI8hgLwOtAA4Aaog230xepG7BgG7uHsHubUcLG7iFpZJ6HzCmvAN/CoNF1gMy0TP2eW1Js80G/93ohXIjEXDDlQBo+teH2SMy1EC44KWlIgHz9nltS5paUqQ/ZMyXaewjhPCaRA2JIizZc9ioN2SSWgVP9no8Heeok1yNm9kMa8PlKWkAJXxsa8gAAbISO9JHBXriY+v1ZJM3rv/Jc+fixKzmbHzyFL+BHatFYP97S0eyhG78eizwguZWor34Drl32fP1j+d7UsH/tsmdra3esvxCJdfRNK91Bz/rkzuZTvPPhPSASwG8l+Efbmuo3/fOtrV0gPtZvCYCWsf7yV+dPpdv8gWx6X7Cq1JYD9GN15kaRDllB/Y7cQOo0Zkn/fO39zvd+OXp4ycdE18By7uEl38ByDtqrnjs1IQdIyaNRtX7XdDInCOaGBMjXb/EBW1XYql1Z/NPmeUAStdbv9ckd2DhIji+D0Yk3EfP8Jo++6Zrrd9VodgJ/BEajzhByqt99X+FtlUz9poNK7Bz+CIyGdbw+spi5Ndgh7wH6ObVvWtETB69uFYG9/uAFvjePQ8i6I6iDBLbnF06A4/VyCKmqglDFeUZVMJyOj7vIadTxccuxMrwJaqpLJmEMax1I6imk4Rcc9cHp2KwVAEctrSSUC0P1V6H/EYyjyiux94c/GFrvaCd/05/X2qh8M/Rp+i1bhTeDT/Jf3keozpEJMLHSP1YSNxe0gFTK6OlRYfybwSe2hnLbe3U8FQZ8XsdXTPyDMv1WtCpSKYP06elR6X9tUZU9bZ3cZ3L4hbnjOsAMCr2dIHjnDh5IpYyqMgC2Jwy0dYbJvz2RizPQEY4ZAAAAAElFTkSuQmCC", "chameleon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAFS0lEQVR4Xs1ZzWsbRxSfKLHrkghtVa2sSxUbYR1ECjUFXwxRMaWXXNLU5NKD6cFO3b+hPimX/gUmdi895BYcH5JLCMYu6GIohjYNrVSD7FLQR6qusEtMgk0ZvfXT03xrrUN/CHu1mn3zex/z5r3ZS99s3WJDQtA89tLXhiTMFTHXgecImse6RxzZtw87IMEgyh1XYOhnz18zxp59+i59Unnz7s+XGXvtMlIvc/RZls+DCrvPLo8MPVCtNTa2f/OTCWppuCkYY1g36VwXkRl6ADC59sck4dvqXs88gv8hhnezhXNFk7k77zPGLsEinvy+9uSjd9wjz0vFeRC/OnJ/xB25fGa/UjeP/6p2ZXfe95OJMIR876r5gYAIzOUz7yevDpG9l4qDRQBW9r1waHf6QsgAL8N/DOr8wn0CJZArmmAgWwAHxGBpFNWIDC8Vr704qr3gsUet7g7KnjE3BWj88ImJAQYCsAcJgg7RlGGsPwvJALleSuvlXJ5rIweVl4rLgYHsGWO3fj952p0v9KqUD+RIU8IUQoK7gauA/Uqdsl/bSsMAZVh7mZDu7M5JuTiGX2F1gZ/hL7CHYENNlF7iCii3dNndf7f/NS/Kta10/sEI6oBsBMzunPz6hS+wQWX4xTl7cA7qoDQKz0LdLZ2XEhTU3b2QVUU/yl2aa67dSy/NNVGOPH5258S6gQhTB/WuDpqFxz2A1RUFmATmg0h1WbtLc83W6llr9UzpK5BWLo4pf6Vq07k+vpkxTM09kMwm2G5fvUAB8WqeEqPl7eOzqRVeUFVLYcmJ8Je5sVxECdBtO1C9WzaycnEMnWA1W2s1ZM8Ym1pJVEudxY0CPrV+5+UmG/WLFjnugGJWm4XoInPRgbJ/OO3JPBY3CosbBV10RYOfTGg9gEvT3QmImTsHEEjbe38xxvX5ci/AX0EHiKiBQO1Y4U/6rrXQwmm2zHq5RQl/OVYtdUY+j03ciAN7AGX/cNqbYR1cJAYdXHwOsBdzYXbvz486HVqrZ9XH4fKdWklQ9tVSB9jD+oYLfznmzpXmAF5OuygQ1MPs/sPlQ8bsuQiNyjXpMkZVgXG11LldeLP5chTuy+wXTrPduVzzlXYfAEAChr2ptyeQ2l2H24U3jPG/+KmWwuBB9ohycQw+C6fZ/IMRHrEOibsXQuZ9AECXsrCl62IAdEBww5/rABuFvxyr5ydompf3civsa4BCx1UJ2Yp+sbfBQbDJmxStRFygVSAaV111jYiQPc3oU8CFtDk6L9htRoAphJCr1a6OADk//chLfkN9poSOQ58COusKdg17DlLfuhyEYMTjg449F0DnW5MHdAAG1CQoXambrueEZoUxNnFD0X86YjAFaKcLpLHPhK9yYOxX6nDsQ5Mv7bmgX4msg10BeggnN3XAD7pY3fGOubv3Mpaeywx7SRi8OtIxA970nEfZ+MsQ+jvHdk/A9qM/nc6FDJzMjT/t7i8OWdon8x84KWBI7XLjD3cYU5xQXAR43iGcojopYIAhEr77Ola593bQukAJLxVfmmuCNDmexTWAp4iO0UwhnDAPhT2ewdwtqDuqUAHPC1/OYR40FwXKitqw1iMALZjLZ3J58WQFCfdeMQ00x3C5KoEWFE4vAfjuy55G/+fobWTXN8W3Oh9OvPdL7R9BAevNa/enF5vXlWqvpw+Ov91jzC4EoZ3ufET4jmy4oAo0GsH4eHhMtJ4+UE7UPuzwrnBA+MlEq93RhpBwYErfilrRaPROgcbHPfpVCSt7Ojtet9r8xECrgCAURutgeOcOHmg0AqsaAOVJM51dYPIfDjP/SOWpGwMAAAAASUVORK5CYII=", "snake": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAFB0lEQVR4Xs2ZQWsbRxSAX9rSkHZbK0JrW8aR7Ut6cHIIFN2SmFBCkQ8pwg3CRbQU6oMOMr0EAiGn/IBEBR2c0ouxCMaoFUSihBIcegnCUHAdCG4gsmosyxKqTBaH3sLsk0ej2dmZkXYJ+Qjx7mp25r157817M3si9XgWfKJ9YAWGDZ860+U93YbHtA8st1c0pW9VD7EHSVf6fIBNr/7xGgAefXGKfVP48Prm+wCvdVq69/nhowgZhyqsP7qzZccC/1Tq+fXnZnCInWl8yE2GXw/Zsbz02bEAMrX0YoqRt2FfR9fwbwf/HjboWIP1WZ4zAeAEBvHUz5WvU9/KPc8IRfafPwUAIzQmb/kWWM+tledMMzjUsYAZ+Fg5qtWsvgui97hD67DvVchHjJAdy97oiQEjFLGaVau5p/QTq7nXlzUWt4so572z3bRjNavehCf0WAB7NEJjSuGUDazmHk4EAJG+svWqsvUKr70LzdJVgI7nC3QWUHoAWLl0idMBlVSOu7hdxH8oGPdKVwHlpCoR+jQKXYgnjNBYIZ6gpqCmlo/rtB7nIEQBnZSunCd7bgQ+XYgnCvEEVZ67lUOth5oLPZAEsZ3SSSnhxp+70wDTsNv9vbZfu/55SzG+g35Dn1oPbXgt/4B0ebanX6IAra6E2NLzhEfDqxvkYV9qoLforHIIazrnLUJcKBjplkAcqxtB+TQrGzhBJzZCEY95AD2/Jw+wHPdu1fZr4dEwJ0dtvyZXTIn3JIDFrKsCOMD3X0Z++Z3o4CaQ0IUwIQLARPM37sWd0FdK3fTp1kISUESnq+BzKiuL2+xO/3gEkMOWpeV5fUHdaLQOXS2AUFFik1vCBVvuCex8x5JEdDOTaqSzZiYVS2ZLy/P/33l88tYV4SxoolvM6aQ5zaA0MykA+PWzUZTeLYFoorBAX0isEUvmUO5GOot9nrRdiOowMOo8MAB0pUe3YUEXogGAFvCCIg8MBq70OOs48fg/WoAL32Nte/YGOpUL4qcLUWi8AkBxvDhrzzr7K6vDcXruqaN0Qg7RDWIhwqil7l4cJwXw7C7ZwZiZVDk/Qa3hdK2B8aSAM2pjyVw5P4ESR+M7KBbVpJHO0l/1dZAvbj67UGl5PhrPmRkidzk/EY0Tz4mSO3JhZlKzdknLRQLWixfHnwntID8KUSYy9f6Yo7Q8H0vacqdjkCaSlWeeRdfJReNFBTIlNg2zpS5eY9nCVijyeOA39Vxa0Q8mFoxR6iRRYpCOO7Hhu7oRDI+KnX91I4g6KGvvHgWcPi08TRDytPiQe3478amzJTb7qVBdWSJrFM43VrvCklE5gzIXoju6yXOfLG4X2RMRJ5ubTc2V5MnLIwD4ZiG7spTCGtEpuv4+yVUBdj96Lf+A06HfzaEbQkFtt1GfXq6v/Tszd8Z1GeX2o+xpgvLYyyNKt0Fm5s7IMrHOfnQwLk999OTlEcaAd2QxwIEJxa3kXLj5nb40C/pNVfShgHzvQvErPDTpxEAg4NvHOU0PRjT3QE6owN1PTJoa+4umVZ3a0m9fnoq5t4xQ224M3L5xlxPo/OTpvyv/9fvQuHPhhwNSkDq5P7xj3foLYMCeKecnT9Przjcyf2EVqNfbIyMB7P/+cKci4mhVDyWng26YwSHZJybuwJT9KqqkXm/TNiMjAfZWiFJ6dnR63WiRD+auMcB1iq3dkBzQowXq9bZSDUR40syOzknyBvGDpGAiZx5/AAAAAElFTkSuQmCC", "tapir": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAFYklEQVR4XrVZz2sbVxCeSKsQqU60UST5EJrKYMeGxDQ+KKDQgw6lkBicGEzPufTSW4+G5lbw/9Dk4D/AtCGHBEIpPpQ42IWU2qIWKkZJf8pK3HUsZFMvpTzNavT09v2SvPkQ9u7q7ez3zZt5b3Z06vPvZyEieLstNz8SkTFbxGwHduHttlS3WLLfe7WPFjSm7OHg0E++OwSApx8n+TulFz/9OQ5waDNSbfP000vsOSTY/unhkcEM1OqNb1a3c5k072m8KDgjqov8s05iM5gBxNjXv45xfJud4+sr+D9AdBeb9KzhbK4v5ADgFCbx2IP6D+XzlpF3IX/uze5by8FSnNzC/E//ri/kcpl0EEI59z17QidkDxCBBURzb3/gVcgIz2sDMB9rRl7In9MPsMcwAurbjKIcTtzNngUnrp+lN7tvB5pGjWBbAYy0E8dP4SqjCE68vt3uE+PE61sH9a0Dps2J8wrJ38M5XiNYLaBLF4CxZ6QByjMXyzMXiRleDDR02ANAYSoV1kD+HsjxAqTi+5bRHohNx9lIFABWX/whGC1cPYt0iT2voTDFTgVgkriu5Cv9SKl4JkDc0vt9iRRJg4DA2R3HM1NeG5lJqSNsqNuPZAI6WzorJRBSX/aIYthgoIdgT244YBTxU8EEUHWFQOe52aT3mqnCU0rWMHWNsyNHOIpYEmcu9UogArInFKZS+JmtHgHAh8//pisRsqwttWpLYrXrZvtKzB7DTl2sSGItZqtHv+tHqHFl9T/Vlw/X2n7C33j2uFScm1jsvVcIriRgMWsWgA5QWbEBT9p1zwDA8pM91Y2l4hwAmwrSEI57Qi6TNguIhDryJuprG48EAcUbt5xjxzl2/ISPX/ViaVHppXdSCxHQ8a57hmfvJ/wwewKyd46danXTT/j4kSYGwbaU0IP2SDebxJAj9nTj8hPG3mCoAz/hT05O86pQhvRecwjZgFY3VbzZsx8UbAaEfeBd4O7NjHNscJaf8PkxmBL4GR+/rGLFjLJ9YL3vvTEqeN4RJQAGtz6KeA13b2Y8j+05APBwbYdfWHkMEEJYhFmiUo5hGiAJlIH8SsU5qQx0P+Uxsa+UYxNlZbtJnsRSrq6bGqjUqZR7xokN8eMjBI+lruGNSCEXoCFauZ2p3M78+FdetSzwqJRjUga4PgLAnRKrROjU5l4BwyyjtaXW2sYjzdKG78S0tqKMicUR9PSdUooOUAOd0hiMeJtX56Ctcn2l+e210zbxTY4XFg0eqoQj0GuDCsa+C7ZVrGohBM8br1DObTx7LPDAekYjw5hL9m+e5hDCnZw29mp1k18upKAAMzZXlFNgDYMAok4GJyen7SuC51/8qWFi72YNzDNwEugT3Qpcc0RI69WV3wAsBIyPX+bXbHqqcVvFPAlngs3aEqDTXAp6TZ1jvkFUXnjfLGDiXrr+y05ini2C7O+9NIkxBpJqb1J1qTyv3beBdtkHL+VbB0KzLFhL9PNY3zpIzMfQBHWsaDfFPah445ZghIkEptBYwBHC6S42R7bbrLsTajQZBAg3FKZSNeiry1UUaX6MKzoinND8o91s8tpHrEtCvRJCkMSuq6yW9KAqAGM9XBREstR4rw/xTYPeN4hw7ycmA9Mu+N2eP3azSf4UU8W4JQ8KWgDoty9DCEnB06Jj9A2dRk5dFWk9AenlHYHudOH8Zv2fQS+OfDXz2e4HUuX38y9bX74AGNIygRHrngTFXLTgBTQa3uioi/bv519KH7T3al/aHdQjl0nr2irCizL/q6gRjYZHY0ZHXf5UCiN7/ul03NxjP5grSwnBKI5WQfObO85Ao+EZZSCkHQb+6QKT/wGSURO7e/iNRgAAAABJRU5ErkJggg==", "parrot": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAFeklEQVR4XsVZz2sbRxR+aYIbuYo9tixZEJLITmUldUrxIbn04kMxiBxqGdNLLwLTS2vsQyFEpJeGBp16iDEUkkL1BwS7OTSmTgk6NFBMIaVNaisK6SatiSTb6joRkutTGT15djQ7M7sry+2HkaXZ2ZnvvXm/ZubQx/cuQptgliok5G/TYG7xmtuOezBLFdUrLtmXn2/jCJqh3OMIdh37oQYAy+/5+DeljR/8ehig5qanesyO5ZN0Hiaw+9ntPRsrkDeKC9m1YG83r2lsFJSBjdmp9ezUOnuk6Sl9HQD4uVp4naGxAoiBG08GuAk36t8v3ML/DWwA/PwitBgLA0Biav1SvANA2VP6+l7jBptLNZH2dViZDALAIXTiga+NH0d7TLNKSKfe/vLpymIsPLS0NDw4shgLJ3KFaMqz4wZCXQCwVXqpn0uDxC+7K5PBYG93w4SC5A1qlKQzEOrC0aXIpyvJ2elErvA4HsdFoL5oVr3y2Cq93A97yxzK22IU0gyN7LPLdwS6/KJphG8Zep3Kw6hUqdGUP3N93lh9yqgkcoWVhVP5tBVY26JXY61pSfXLJRcg8maA9DWFVDQVNHc0fWQPAIIMAvLpSj5dkWrENKusnZI+chj/IueO4RdjrSoIY0dTFGIwN2la0JgKdZiZzFiWdUkyZ+AtCj2exquvCiSlNCJjrUpJA4yOHAeA7INGgI6cO2Y8fEWfnlGGFl0mti+CHoR0InvUK7JP5ApDS0uLsTCztG/9PTgO64/skTpjj2CPVKACqFK6dB0cEQh1nR4KM9tYjIUfx+OJXCE5O51PVyj7dy0ZEMbDV6phNY8Q1ITqKV1iM3aQPt/5L32JTwsaMdCPCencgKaqKbt8Jzk7PXxl/tG1E+OVv4URGFFUuSNvBroCrLrSwzSrxpMtc7MWTfkjZwfNuSS5e5Uu4FzSnsvy6crKwqlEzhLVWH2auT4fTfnt7HkTp0bfvCAaB2isQO/Jblhpqhek4L0Tgyn9XFWyxwB1YeIZC1yqnE36fJEzjTmHb5e/ix1956fCdnLQQaH16l2MQtIkP3y7LIyVhw4yk0H1808fvd+LPceyn+MXMkP7OFBpDnoXczt/OVhDfeT63kMUQJqJGC0Lv1v2LXmqBQY3RlpVFwVCXQIZ0ucTRA32dsvzgBt88/1lGuDddG2GQEKVvO3t9qgoqYUOCK0VrW7geUvpBtGUH+2e3L1qziUjZwft7uspS/KViFAvtihANOXnQ6QdKIMVrGzwlCX5ACiYloc8IGD8rV1HwyAzGQxWBwcqAM0DXsCqyBb2YvsBX70yKKMQmp10h7nXuKNig5khDx0sUtkziTT46jd3UjJKAaS9XaJBjssVAK7SRX1SpV6kaNGJ/xvoN5OIAxfA0dE1cLP3b7MAvJ9hqD1oR1cKwPZNnsA2WYg2slfxkQsg3Tf9j9DwkQtA9xz3659aqMoBT2WCGzA+9nMnpQk5sudLYgGeygSXQD58HZG99adkP2CHUL6bZvXGvdDx9OtwPsA6f/JHVSAtHLNe+/C0G414wujkCVcCCMwwwa2n/uEnMyfEMwHshsJndo7Sk4j7PW5k2MvQjZ2dIySZWFC5HZcmlJc0Ulsah5qdvX3D1RokPmBu1vZvxKTPh4rAT7vu23KKapkQIX6A3dZ0IAVTwf51IUWdMIV1xdRG9vuEmyjM7r7aXEq0BZ4WzXLi7ox18I94O9LzmyHmMsdG/xcjH5XoqZYdN0PPKp89aHlkBsph70fjjqy94AUoFs3+foLj3wzRUzo7ys+3ve4K8Z5Td6wiHJjyt6KOKBZN1qe/n/A/pXBkz8/Ovm+U6YW50geEQbG3Cpo7d1yBYtF0FAMhPWnmZxeY/AszA9YioTvyiwAAAABJRU5ErkJggg=="};
 const ZOO = { MAX_PACKS_DAY: 3, COMFORT_TASKS: 3, HOLIDAY_DAYS: 7, TOY_TASKS: 3, HAPPY_BONUS: 5, POWER_BONUS: 10, START_ANIMALS: 2, CLEAN_TASKS: 4, EVENT_TASKS: 6, EVENT_BONUS: 5, EVENT_CHANCE: 0.5, EVENT_MIN_WORDS: 6 };
 
 /* Pokale: jeder nur einmal. test(z) bekommt die App */
@@ -4707,6 +5110,36 @@ const GATE_FAST = 4;   // die ersten Teile dürfen zu zweit am Tag kommen
 /* Saison-Deko am Eingang (Mitte unten, in Pixeln des Eingangs 128×64) */
 /* v1.67: Monats-Belohnungen am Zoo-Eingang (Mini-Mio, Podest, Fahne, Blumenbogen, Karussell, Feuerwerk) */
 Object.assign(SPR, {"mio_walk_a":[".........k.k...","........kbkbk..","........ktktk..",".kkkk....kkkk..","kwtttk..ktkttk.","kwttkkkkkttttkk","kttkttttktttwwk",".kkkttttwkkkkk.","...kttttwwk....","...kkkkkkkk....","....k.k.kk....."],"mio_walk_b":[".........k.k...","........kbkbk..","........ktktk..",".kkkk....kkkk..","kwtttk..ktkttk.","kwttkkkkkttttkk","kttkttttktttwwk",".kkkttttwkkkkk.","...kttttwwk....","....kkkkkkk....",".....k.k.k....."],"mio_sit":[".k.....k....","kbk...kbk...","ktkkkkktk...",".ktttttk....","ktttttttk...","kttktkttk...","ktwwwwwtk...",".kwwkwwkkkk.",".kkkkkkkttwk",".ktwwwtkttwk",".ktwwwtktttk",".kkwwwkkkkk.","..kkkkk....."],"champ_podest":["......kkkkk......",".....kyyyyyk.....","......kyyyk......",".......kYk.......","......kYYYk......",".....kykkkyk.....",".kkkkkyyyyyk.....","kgggggyyYyykkkkk.","kggGggyyyyyNNNNNk","kgggggyyyyyNnnNNk","kgggggyyyyyNNNNNk",".kkkkkkkkkkkkkkk."],"champ_flag":[".k..........","kyk.........","kGkkkkkkkkk.","kkEEEEEEEEEk","kkEEEtEtEEEk","kkEEEtEtEEEk","kkEEEtttEEEk","kkEEEEwEEEEk","kkEEEEkEEEEk","kkEEEEEEEEEk","kkyyyyyyyyyk","kGkkkkkkkkk.","kGk.........","kGk.........","kGk.........","kGk.........","kGk.........","kGk.........",".k.........."],"champ_arch":[".....kkkkkkk.....","...kkLLLwLLLkk...","..kLLpLLLLLyLLk..",".kLrLLkkkkkLLrLk.","kLLLLk.....kLLLLk","kLyLk.......kLpLk","kLLk.........kLLk","kLLk.........krLk","kpLk.........kLLk","kLLk.........kLyk","kLwk.........kLLk",".kk...........kk."],"carousel_a":["........y........",".......ky........","......krrk.......",".....krrwwk......","....krrwwrrk.....","...krrwwrrwwk....","..krrwwrrwwrrk...",".krrwwrrwwrrwwk..","..kkkkkkkkkkkk...","..kyk..kyk..kyk..","..kykw.kyk..kpk..","..kwww.kykNpppk..","..kyk..kNNN.kyk..","..kyk..kyk..kyk..","..kykkkkykkkkyk..",".kkykGGkykGGkykk.","kGGkGGGGkGGGGkGGk",".kkkkGGGGGGGkkkk.",".....kkkkkkk....."],"carousel_b":["........y........",".......ky........","......kwwk.......",".....kwwrrk......","....kwwrrwwk.....","...kwwrrwwrrk....","..kwwrrwwrrwwk...",".kwwrrwwrrwwrrk..","..kkkkkkkkkkkk...","..kyk..kyk..kyk..","..kyk..kykN.kyk..","..kykw.kNNN.kpk..","..kwww.kyk.pppk..","..kyk..kyk..kyk..","..kykkkkykkkkyk..",".kkykGGkykGGkykk.","kGGkGGGGkGGGGkGGk",".kkkkGGGGGGGkkkk.",".....kkkkkkk....."],"firework_a":[".....w.....",".w...p...w.","..p.....p..",".....y.....","....y.y....","wp.y.w.y.pw","....y.y....",".....y.....","..p.....p..",".w...p...w.",".....w....."],"firework_b":["...w...w...","...y..y....","...........","w...p.p..yw",".y.p...p...",".....y.....","...p...p.y.","wy..p.p...w","...........","....y..y...","...w...w..."]});
+/* Eingang zum Tropenhaus: Glashaus mit Kuppel, Palmen hinter dem Glas, Tür mit Schild, Schmetterlinge */
+const TropenGate = {
+  draw(el) {
+    el.innerHTML = "";
+    const c = document.createElement("canvas"); c.width = 128; c.height = 64; c.className = "bg";
+    const g = c.getContext("2d"), f = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const inside = (x, y) => y >= 4 && y < 50 && x >= 16 && x < 112 && (y >= 22 || ((x - 64) / 48) ** 2 + ((y - 22) / 18) ** 2 <= 1);
+    f(0, 0, 128, 64, "#5fae45");
+    const r = Pix.rng("tropengate"); for (let i = 0; i < 70; i++) f(Math.floor(r() * 128), Math.floor(r() * 64), 1, 1, ["#4f9a3c", "#79c85a"][i % 2]);
+    for (let y = 4; y < 50; y++) for (let x = 16; x < 112; x++) if (inside(x, y)) f(x, y, 1, 1, "#bfe9e4");
+    // Palmen hinter dem Glas
+    [[30, 47], [48, 42], [82, 44], [98, 47]].forEach(([x, y]) => { f(x, y - 18, 2, 18, "#8a6a42");
+      [[-7, 0], [7, 0], [-5, -4], [5, -4], [0, -6]].forEach(([dx, dy]) => { for (let k = 0; k < 7; k++) f(x + Math.round(dx * k / 7), y - 18 + Math.round(dy * k / 7) + (k > 4 ? 1 : 0), 2, 1, k % 2 ? "#3f9a4a" : "#2f7a3a"); }); });
+    // Scheibenrahmen
+    for (let x = 16; x <= 112; x += 12) for (let y = 4; y < 50; y++) if (inside(Math.min(x, 111), y)) f(x, y, 1, 1, "#ffffff");
+    for (let y = 22; y < 50; y += 9) f(16, y, 97, 1, "#ffffff");
+    for (let a = 0; a <= 180; a += 1.5) { const x = 64 + 48 * Math.cos(a * Math.PI / 180), y = 22 - 18 * Math.sin(a * Math.PI / 180); f(Math.round(x), Math.round(y), 1, 1, "#ffffff"); }
+    f(16, 22, 1, 28, "#ffffff"); f(112, 22, 1, 28, "#ffffff"); f(14, 49, 101, 2, "#9aa3ad");
+    [[28, 26], [70, 14], [96, 32]].forEach(([x, y]) => { f(x, y, 8, 1, "#e6f7f4"); f(x + 2, y + 1, 5, 1, "#e6f7f4"); });   // Dunst
+    // Tür, Weg, Schild
+    f(56, 34, 16, 16, "#7a4b2a"); f(58, 36, 5, 14, "#a8dcd4"); f(65, 36, 5, 14, "#a8dcd4"); f(63, 36, 2, 14, "#5e3a1a");
+    f(57, 50, 14, 14, "#d9c48a"); f(59, 52, 2, 1, "#c9b07a"); f(66, 57, 2, 1, "#c9b07a");
+    f(44, 25, 40, 8, "#7a4b2a"); f(45, 26, 38, 6, "#f4cf4f");
+    [[10, 56], [22, 60], [104, 56], [116, 60], [40, 58], [88, 58]].forEach(([x, y], i) => { const col = ["#ff5a8a", "#ffa64d", "#d94848"][i % 3];
+      f(x, y + 1, 1, 2, "#2f7232"); f(x - 1, y, 3, 1, col); f(x, y - 1, 1, 3, col); f(x, y, 1, 1, "#ffe14d"); });
+    el.appendChild(c);
+    const sign = document.createElement("div"); sign.className = "tropen-sign"; sign.textContent = "TROPICAL HOUSE"; el.appendChild(sign);
+    for (let i = 0; i < 3; i++) { const b = document.createElement("span"); b.className = "butterfly b" + i; el.appendChild(b); }
+  }
+};
 /* Monats-Belohnungen am Eingang: alle 4 geschafften Wochen (Wochenziel) ein eigenes Teil, das es sonst nicht gibt */
 const CHAMP_ITEMS = [
   { name: "Mini-Mio", en: "Mini Mio", de: "Mio wohnt jetzt am Zoo-Eingang! Mio läuft herum und setzt sich ab und zu hin, um nach dir zu schauen." },
@@ -4719,6 +5152,8 @@ const CHAMP_ITEMS = [
 /* Saison-Deko weicht aus, wenn dort eine Monats-Belohnung steht: [Belohnung (1–6), neue Stelle] */
 const GATE_DECO_MOVE = { cane: [2, [124, 46]] };
 /* Weihnachtsbaum gespiegelt zum Kassenhäuschen (links vor der Mauer), Schneemann und Kerzen auf den Beeten (im Winter nur braune Flecken) */
+/* v1.69: Mio als Pfleger mit Schubkarre */
+Object.assign(SPR, {"mio_cart_a":[".........k.k............","........kbkbk...........","........ktktk...........",".kkkk....kknn..kkyLyLkk.","kwtttk..ktktnnkLLLLLLLLk","kwttkkkkkttttkkNNNNNNNk.","kttkttttktttwwkkNNNNNk..",".kkkttttwkkkkk..kkkkkkk.","...kttttwwk.........kGbk","...kkkkkkkk.........kbbk","....k.k.kk...........kk."],"mio_cart_b":[".........k.k............","........kbkbk...........","........ktktk...........",".kkkk....kknn..kkyLyLkk.","kwtttk..ktktnnkLLLLLLLLk","kwttkkkkkttttkkNNNNNNNk.","kttkttttktttwwkkNNNNNk..",".kkkttttwkkkkk..kkkkkkk.","...kttttwwk.........kGbk","....kkkkkkk.........kbbk",".....k.k.k...........kk."]});
 const GATE_DECO_POS = { pumpkin: [45, 47], lantern: [104, 45], ghost: [64, 36], presents: [24, 62], xtree: [36, 36], snowman: [36, 60], candles: [92, 60], cane: [117, 59] };
 
 const App = {
@@ -4748,6 +5183,8 @@ const App = {
     A.gateQueue = A.gateQueue || [];
     if (A.gateShown == null) A.gateShown = Math.min(this.gateBudget(), 2);
     // Zähler für die Tierbabys einmalig aus den gespeicherten Tagen ableiten
+    ["bamboo", "fruit", "insects"].forEach(f => { if (A.inv[f] == null) A.inv[f] = 0; });   // v1.70: neues Futter fürs Tropenhaus
+    if (A.stats.happyDays == null) A.stats.happyDays = Object.values(A.days).filter(v => v >= 1).length;   // Happy-Zoo-Tage insgesamt (aus dem Verlauf)
     if (A.stats.powerDays == null) {
       const days = Object.keys(A.days).map(Number).sort((x, y) => x - y);
       A.stats.powerDays = days.filter(d => A.days[d] >= 2).length;
@@ -4783,18 +5220,30 @@ const App = {
     });
     if (changed || first) Store.save();
   },
-  animal(id) { return ANIMALS.find(a => a.id === id); },
+  animal(id) { return ANIMALS.find(a => a.id === id) || TROPEN.find(a => a.id === id); },
+  /* Tropenhaus-Tiere, die schon eingezogen sind (im Test: so viele, wie der Test vorgibt) */
+  tropIds() { const T = this.A.test; return T && T.tropen != null ? TROPEN.slice(0, T.tropen).map(t => t.id) : (this.A.tropen || []).slice(); },
+  /* alle Tiere, die versorgt werden: Zoo + Tropenhaus */
+  careIds() { return this.A.unlocked.concat(this.tropIds()); },
   /* Tier so, wie es gerade im Gehege aussieht (für Texte): Name, Artikel, Freund und Baby passend zur Form */
   fa(id) {
     const a = this.animal(id), f = this.formOf(id), T = (FORM_TXT[f] || {})[id], F = FRIENDS[id];
-    const friend = T ? { name: T.friend, ein: T.ein, plural: T.plural, en: T.friendEn } : { name: F.name, ein: F.ein, plural: F.plural, en: FRIEND_EN[id] };
+    const friend = T ? { name: T.friend, ein: T.ein, plural: T.plural, en: T.friendEn } : F ? { name: F.name, ein: F.ein, plural: F.plural, en: FRIEND_EN[id] } : { name: "", ein: "", plural: a.name, en: "" };
     return Object.assign({}, a, T ? { der: T.der, er: T.er, sie: T.sie, fuer: T.fuer, en: T.en, enPl: T.enPl } : {}, { friend, form: f });
   },
   fBaby(b) { const T = (FORM_TXT[this.formOf(b.id)] || {})[b.id]; return T ? Object.assign({}, b, { name: T.baby, en: T.babyEn }) : b; },
   /* passende Form für Bildchen (null = normale Form) */
   formSkin(id) { const f = this.formOf(id); return f === "fable" ? "fable:" + id : f === "skin" ? id : null; },
-  hunger(id) { return Math.min(2, U.today() - this.A.animals[id].fed); },
-  dirt(id) { return Math.min(2, U.today() - this.A.animals[id].clean); },
+  hunger(id) { return this.keeper(id) ? 0 : Math.min(2, U.today() - this.A.animals[id].fed); },
+  dirt(id) { return this.keeper(id) ? 0 : Math.min(2, U.today() - this.A.animals[id].clean); },
+  /* Tropenhaus: gebaute Gehege (im Lehrkräfte-Test vortäuschbar) */
+  tropenBuilt() { return this.tropIds().length; },
+  happyDays() { return (this.A.stats && this.A.stats.happyDays) || 0; },
+  powerDays() { return (this.A.stats && this.A.stats.powerDays) || 0; },
+  /* Mio ist Pfleger: pro gebautem Tropenhaus-Gehege ein Zoo-Gehege, in fester Reihenfolge */
+  keeper(id) { const i = KEEPER_ORDER.indexOf(id); return i >= 0 && i < this.tropenBuilt(); },
+  /* Futter, das nur noch Pfleger-Tiere fressen (Mio kauft es selbst) – verschwindet aus Shop und Vorratsleiste */
+  foodKeeperOnly(f, keepStock) { const A = this.A; return !this.foodNeeded().has(f) && A.unlocked.some(id => this.animal(id).food === f) && !(keepStock !== false && A.inv[f] > 0); },
   /* Deutsch mit englischer Zeile darunter (1:1) */
   /* zweisprachig: Englisch groß, Deutsch klein darunter (Emojis wandern mit nach oben) */
   emo(de, en) {
@@ -5017,11 +5466,13 @@ const App = {
     d.dataset.rerender = "1";
     const sc = d.querySelector("[data-bigscene]"), row = d.querySelector("[data-cleanrow]");
     sc.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    row.innerHTML = `<div class="row-txt">🧹 ${this.bi("Mio putzt …", "Mio is cleaning …")}</div>`;
+    const trop = !!a.trop;
+    row.innerHTML = `<div class="row-txt">${trop ? "🌡️" : "🧹"} ${trop ? this.bi("Mio bringt den Dampfkessel …", "Mio brings the steam kettle …") : this.bi("Mio putzt …", "Mio is cleaning …")}</div>`;
     const dirt = sc.querySelector("canvas.dirt"); if (dirt) dirt.classList.add("sweep");
-    const run = document.createElement("div"); run.className = "mio-run";
+    const run = document.createElement("div"); run.className = "mio-run" + (trop ? " kettle" : "");
     run.innerHTML = Mio.svg("cheer");
-    const br = Pix.icon("broom"); br.className = "run-broom"; run.appendChild(br);
+    const br = Pix.icon(trop ? "tr_kettle" : "broom"); br.className = "run-broom"; run.appendChild(br);
+    if (trop) [0, 1, 2].forEach(i => { const st = Pix.icon("tr_steam"); st.className = "px-icon run-steam s" + i; run.appendChild(st); });
     sc.appendChild(run);
     Sound.play("sweep");
     run.addEventListener("animationend", e => {
@@ -5029,7 +5480,8 @@ const App = {
       run.remove();
       this.scene(sc, a, true); this.hearts(sc, 5);
       Sound.play("combo"); Confetti.burst(60, "stars");
-      row.innerHTML = `<div class="row-txt">🧹 ${this.bi(`Sauber ✨ – danke, Mio! Mio schenkt dir ${gift} XP.`, `Clean – thank you, Mio! Mio gives you ${gift} XP.`)}</div>`;
+      row.innerHTML = trop ? `<div class="row-txt">🌡️ ${this.bi(`Warm und feucht ☀️💧 – danke, Mio! Mio schenkt dir ${gift} XP.`, `Warm and humid – thank you, Mio! Mio gives you ${gift} XP.`)}</div>`
+        : `<div class="row-txt">🧹 ${this.bi(`Sauber ✨ – danke, Mio! Mio schenkt dir ${gift} XP.`, `Clean – thank you, Mio! Mio gives you ${gift} XP.`)}</div>`;
       this.toyRow(a, d);
     });
   },
@@ -5088,7 +5540,7 @@ const App = {
   checkHoliday() {
     const A = this.A, t = U.today();
     if (A.lastVisit != null && t - A.lastVisit >= ZOO.HOLIDAY_DAYS) {
-      A.unlocked.forEach(id => { A.animals[id].fed = t - 1; A.animals[id].clean = t - 1; });
+      this.careIds().forEach(id => { A.animals[id].fed = t - 1; A.animals[id].clean = t - 1; });
       A.event = null; A.lastEventRoll = t; A.holidayDay = t;
       this.holidayMsg = true;
     }
@@ -5106,7 +5558,7 @@ const App = {
     this.A.animals[id].toyKind = choices[Math.floor(Math.random() * choices.length)];
   },
   zooLevel() {
-    const ids = this.A.unlocked;
+    const ids = this.careIds();
     if (!ids.length) return 0;
     if (ids.every(id => this.heart2(id))) return 2;
     if (ids.every(id => this.heart1(id))) return 1;
@@ -5200,7 +5652,7 @@ const App = {
     this.noteTicketEarned(lvl);
     if (lvl > prev) {
       A.days[t] = lvl;
-      if (prev < 1) Plan.addXP(ZOO.HAPPY_BONUS);
+      if (prev < 1) { Plan.addXP(ZOO.HAPPY_BONUS); this.bump("happyDays"); }
       if (lvl === 2) Plan.addXP(ZOO.POWER_BONUS);
       if (lvl === 2) this.bump("powerDays");
       if (prev < 1 && this.zooStreak(1) % 7 === 0) this.bump("happyWeeks");
@@ -5229,21 +5681,22 @@ const App = {
     A.event = { type: own.length && Math.random() < 0.6 ? U.pick(own) : U.pick(gen), animal, day: U.today() };
     Store.save();
   },
-  foodNeeded() { return new Set(this.A.unlocked.map(id => this.animal(id).food)); },
+  foodNeeded() { return new Set(this.careIds().filter(id => !this.keeper(id)).map(id => this.animal(id).food)); },
 
   hint() {
     const A = this.A;
     if (this.donePacks() < 1) return { mood: "idle", en: "Let's learn!", de: "Lerne im Shop dein erstes Päckchen fertig. Dann kannst du im Zoo putzen, trösten und Spielzeug erspielen." };
-    const sadId = A.unlocked.find(id => this.sad(id));
+    const care = this.careIds(), sadId = care.find(id => this.sad(id));
     if (sadId) { const a = this.fa(sadId); return { mood: "encourage", en: "Oh no, someone is sad!", de: `${a.der} ist traurig und weint. Tipp auf das Gehege und tröste ${a.sie}.` }; }
     if (A.event) { const a = this.animal(A.event.animal); return { mood: "encourage", en: "Oh no!", de: `${EVENTS[A.event.type].title} (${a.geh}-Gehege) Hilf mit!` }; }
-    const hungry = A.unlocked.filter(id => this.hunger(id) > 0);
+    const hungry = care.filter(id => this.hunger(id) > 0);
     const canFeed = hungry.find(id => A.inv[this.animal(id).food] > 0);
     if (canFeed) { const a = this.fa(canFeed); return { mood: "idle", en: "Feeding time!", de: `${a.der} hat Hunger. Du hast ${FOODS[a.food].name} – tipp auf das Gehege!` }; }
     if (hungry.length) { const a = this.fa(hungry[0]); return { mood: "idle", en: "Let's go shopping!", de: `${a.der} hat Hunger. Löse im Shop Aufgaben und kauf ${FOODS[a.food].name}.` }; }
-    const dirty = A.unlocked.find(id => this.dirt(id) > 0);
-    if (dirty) return { mood: "idle", en: "Time to clean up!", de: `Das ${this.animal(dirty).geh}-Gehege ist schmutzig. Beim Putzen wiederholst du Wörter.` };
-    const noToy = A.unlocked.filter(id => !this.played(id));
+    const dirty = care.find(id => this.dirt(id) > 0);
+    if (dirty) return this.animal(dirty).trop ? { mood: "idle", en: "Too cold and dry!", de: `Im ${this.animal(dirty).geh}-Gehege im Tropenhaus stimmt das Klima nicht. Beim Klima-Regeln wiederholst du Wörter.` }
+      : { mood: "idle", en: "Time to clean up!", de: `Das ${this.animal(dirty).geh}-Gehege ist schmutzig. Beim Putzen wiederholst du Wörter.` };
+    const noToy = care.filter(id => !this.played(id));
     if (noToy.length) { const a = this.fa(noToy[0]);
       return { mood: "cheer", en: "Happy zoo! Go for power?", de: `Alle Tiere sind glücklich ❤️. Erspiel am Gehege jedem Tier sein Spielzeug für den Power-Zoo 💖 – zum Beispiel ein Spielzeug für ${a.fuer}.` }; }
     return { mood: "party", en: "POWER ZOO!", de: Plan.nextPack(A.setId) ? "Im Shop warten neue Wörter auf dich." : "Super gemacht! Schau morgen wieder vorbei." };
@@ -5265,7 +5718,7 @@ const App = {
   },
   invBar() {
     const A = this.A, need = this.foodNeeded();
-    return `<div class="inv">${Object.keys(FOODS).map(f => `<div class="inv-item ${need.has(f) ? "" : "dim"}"><span data-icon="${f}"></span> ${A.inv[f]}</div>`).join("")}
+    return `<div class="inv">${Object.keys(FOODS).filter(f => !this.foodKeeperOnly(f) && !(["bamboo", "fruit", "insects"].includes(f) && !this.foodNeeded().has(f) && !(A.inv[f] > 0))).map(f => `<div class="inv-item ${need.has(f) ? "" : "dim"}"><span data-icon="${f}"></span> ${A.inv[f]}</div>`).join("")}
       <span class="inv-label">Vorrat</span></div>`;
   },
 
@@ -5309,6 +5762,7 @@ const App = {
   },
 
   zooView() {
+    if (this.world === "tropen") return this.tropenView();
     const h = this.hint();
     return `${this.header()}
       <div class="hero"><div class="hero-mio">${Mio.svg(h.mood)}</div>
@@ -5317,10 +5771,73 @@ const App = {
       ${this.statusCard()}
       <div class="zoo-grid"><button class="enc gate-card" data-gate><div class="scene gate-scene" data-gatescene></div>
           <div class="enc-name"><span>${U.esc(this.zooTitle())}</span><span class="enc-ico">🏛️ ${this.gateCount()}/${this.gateTotal()}</span></div></button>
+        <button class="world-arrow" data-world="tropen"><span>🌴 Tropical House <small>Tropenhaus</small></span><b>›</b></button>
         ${ANIMALS.map(a => this.A.unlocked.includes(a.id) ? this.encCard(a) : this.lockedCard(a)).join("")}</div>`;
   },
+  /* ---------- Tropenhaus-Ansicht ---------- */
+  tropenState(i) {
+    const t = TROPEN[i], built = i < this.tropenBuilt(), next = i === this.tropenBuilt();
+    const hOk = this.happyDays() >= t.happy, pOk = this.powerDays() >= t.power;
+    return { t, built, next, hOk, pOk, ready: next && hOk && pOk };
+  },
+  tropenView() {
+    const nb = this.tropenBuilt();
+    return `${this.header()}
+      <div class="hero"><div class="hero-mio">${Mio.svg("cheer")}</div>
+        <div class="bubble"><b>Welcome to the tropical house!</b><br>${nb ? "Hier ist es warm und feucht wie im Regenwald. Füttern, Klima regeln und spielen – genau wie im Zoo." : "Willkommen im Tropenhaus! Sammle Happy- und Power-Zoo-Tage – dann kannst du hier Gehege bauen."}</div></div>
+      ${this.statusCard()}
+      <div class="zoo-grid">
+        <button class="world-arrow back" data-world="zoo"><b>‹</b><span>🦒 Zoo <small>zurück zum Zoo</small></span></button>
+        <div class="enc gate-card tropen-gate"><div class="scene gate-scene" data-tropengate></div>
+          <div class="enc-name"><span>Tropical House</span><span class="enc-ico">🌴 ${nb}/${TROPEN.length}</span></div></div>
+        ${TROPEN.map((t, i) => this.tropenCard(i)).join("")}</div>`;
+  },
+  tropenCard(i) {
+    const s = this.tropenState(i), t = s.t, img = `<img class="tropen-img" src="${TROPEN_PREV[t.id]}" alt="">`;
+    const name = t.en[0].toUpperCase() + t.en.slice(1);
+    if (s.built) return this.encCard(t);
+    const prog = `❤️${Math.min(this.happyDays(), t.happy)}/${t.happy} 💖${Math.min(this.powerDays(), t.power)}/${t.power}`;
+    return `<button class="enc tropen locked${s.next ? " next" : ""}${s.ready ? " ready" : ""}" data-tropen="${i}"><div class="scene fogged">${img}<span class="fog-lock">${s.ready ? "🔨" : "🔒"}</span></div>
+      <div class="enc-name"><span>${U.esc(name)}</span><span class="enc-ico">${s.next ? prog : "🔒"}</span></div></button>`;
+  },
+  tropenInfo(i) {
+    const s = this.tropenState(i), t = s.t, nb = this.tropenBuilt();
+    const kid = KEEPER_ORDER[i] ? this.fa(KEEPER_ORDER[i]) : null;
+    const reqs = `<ul class="info-list">
+        <li>${s.hOk ? "✅" : "⏳"} <b>${t.happy} Happy-Zoo-Tage</b> insgesamt (du hast ${this.happyDays()})</li>
+        <li>${s.pOk ? "✅" : "⏳"} <b>${t.power} Power-Zoo-Tage</b> insgesamt (du hast ${this.powerDays()})</li>
+        <li>⭐ Bauen kostet <b>${t.xp} XP</b></li></ul>`;
+    const A = this.A, canPay = A.wallet >= t.xp;
+    const body = s.built ? ""
+      : !s.next ? `<p>🔒 Zuerst kommt ${U.esc(TROPEN[nb].name)} dran. Danach geht es hier weiter.</p>${reqs}`
+      : `${reqs}<p class="small">Die Tage müssen nicht hintereinander sein – jeder Happy- und Power-Zoo-Tag zählt.</p>
+         ${kid ? `<p class="small">🛒 Sobald das Gehege steht, kümmert sich Pfleger Mio um ${U.esc(kid.fuer)}: Füttern und Putzen übernimmt Mio, du erspielst dort nur noch das Spielzeug.</p>` : ""}
+         ${s.ready ? (canPay ? this.bbtn("data-build", `🔨 Gehege bauen · ⭐ ${t.xp} XP`, `Build the enclosure · ${t.xp} XP`)
+           : `<p>🔨 Alles geschafft! Zum Bauen fehlen dir noch <b>${t.xp - A.wallet} XP</b> – du hast ${A.wallet}.</p>`) : "<p>Weiter so – jeder Tag zählt!</p>"}`;
+    this.dialog(`<div class="enc-big"><div class="scene big${s.built ? "" : " fogged"}"><img class="tropen-img" src="${TROPEN_PREV[t.id]}" alt=""></div></div>
+      <p class="dlg-title">${U.esc(t.en[0].toUpperCase() + t.en.slice(1))} enclosure</p><p class="dlg-en">${U.esc(t.name)}-Gehege · frisst ${U.esc(FOOD_NAMES_DE[t.food] || t.food)}</p>
+      ${body}<button class="btn ghost bi-btn" data-close><span>Close</span><em class="en">Schließen</em></button>`, d => {
+        const bb = d.querySelector("[data-build]"); if (bb) bb.onclick = () => this.buildTropen(i);
+      });
+  },
+  /* Tropenhaus-Gehege bauen: XP bezahlen, das Tier zieht ein, Mio übernimmt ein Zoo-Gehege */
+  buildTropen(i) {
+    const A = this.A, t = TROPEN[i], s = this.tropenState(i), d0 = U.today();
+    if (!s.ready || A.wallet < t.xp || (A.test && A.test.tropen != null)) return;
+    A.wallet -= t.xp; A.tropen = (A.tropen || []).concat(t.id);
+    A.animals[t.id] = { fed: d0, clean: d0 };
+    Store.save(); this.bump("tropenBuilt"); this.checkZoo();
+    const kid = KEEPER_ORDER[i], kidHere = kid && A.unlocked.includes(kid);
+    Sound.play("finish"); Confetti.burst(120);
+    this.dialog(`<div class="enc-big"><div class="scene big" data-bigscene></div></div>
+      <p class="dlg-title">🎉 Welcome, ${U.esc(t.en)}!</p><p class="dlg-en">${U.esc(t.der)} zieht ins Tropenhaus ein!</p>
+      <p>${U.esc(t.er)} hat schon gegessen und fühlt sich wohl. Ab morgen braucht ${U.esc(t.der[0].toLowerCase() + t.der.slice(1))} jeden Tag ${U.esc(FOODS[t.food].name)} und das richtige Klima.</p>
+      ${kidHere ? `<div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">🛒 Ab jetzt bin ich Pfleger im ${U.esc(this.animal(kid).geh)}-Gehege: Füttern und Putzen mache ich. Du erspielst dort nur noch das Spielzeug!</div></div>` : ""}
+      <button class="btn primary big" data-close>Super!</button>`, d => { d.dataset.rerender = "1"; this.scene(d.querySelector("[data-bigscene]"), t, true); });
+  },
+  setWorld(w) { if (this.world === w) return; this.world = w; Sound.play("tap"); this.render(); window.scrollTo(0, 0); },
   statusCard() {
-    const ids = this.A.unlocked, n1 = ids.filter(id => this.heart1(id)).length, n2 = ids.filter(id => this.heart2(id)).length;
+    const ids = this.careIds(), n1 = ids.filter(id => this.heart1(id)).length, n2 = ids.filter(id => this.heart2(id)).length;
     return `<div class="zoo-status">
       <div class="zs-row"><span class="zs-name">❤️ Happy Zoo</span><b>${n1}/${ids.length}</b><span class="zs-streak" title="Serie">🔥 ${this.zooStreak(1)}</span></div>
       <div class="zs-row"><span class="zs-name">💖 Power-Zoo</span><b>${n2}/${ids.length}</b><span class="zs-streak" title="Power-Serie">⚡ ${this.zooStreak(2)}</span></div>
@@ -5360,6 +5877,9 @@ const App = {
     const mainPos = evNow && evNow.animalPos ? evNow.animalPos : a.pos;
     const dirt = document.createElement("canvas"); dirt.className = "bg dirt"; Scene.dirt(dirt, a, this.dirt(a.id)); el.appendChild(dirt);
     if (this.festToday()) { const fc = document.createElement("canvas"); fc.className = "bg"; Scene.bunting(fc, 64, 44); el.appendChild(fc); }
+    if (this.keeper(a.id)) {   // Pfleger Mio kommt ab und zu mit der Schubkarre vorbei (vorne am Zaun entlang)
+      ["mio_cart_a", "mio_cart_b"].forEach((n, k) => { const c = Pix.el(n, "keeper-mio " + (k ? "alt-b" : "alt-a"), -26, 31, 64, 44); el.appendChild(c); });
+    }
     if (a.id === "tiger" && this.formOf("tiger") === "fable") {   // ab und zu zuckt ein Blitz aus der Wolke, der Himmel blitzt kurz auf
       const fl = document.createElement("div"); fl.className = "storm-flash"; el.appendChild(fl);
       [[12, 11], [32, 9]].forEach(([x, y], i) => { const b = Pix.el("bolt", "storm-bolt b" + i, x, y, 64, 44); el.appendChild(b); });
@@ -5373,8 +5893,9 @@ const App = {
       if (this.xmasBrush(a.id)) el.appendChild(Pix.el("brushx", "toy", toy.rest[0] - 3, toy.rest[1], 64, 44));
       else el.appendChild(Pix.el(toy.sprite, "toy", toy.rest[0], toy.rest[1], 64, 44));
     }
-    this.paintDeco(el, a);
-    if (!opts.play) this.paintVisitorsEnc(el, a);
+    if (!a.trop) this.paintDeco(el, a);
+    if (!opts.play && !a.trop) this.paintVisitorsEnc(el, a);
+    el.classList.toggle("trop-cold", !!a.trop && this.dirt(a.id) > 0);
     if (this.sad(a.id) && !opts.play) {
       // traurig: sitzt da und weint
       const spots = [mainPos].concat(friend ? [F.pos] : []);
@@ -5423,8 +5944,20 @@ const App = {
       const E = EVENTS[ev.type];
       el.appendChild(Pix.el(E.sprite, "event", E.pos[0], E.pos[1], 64, 44));
     }
-    this.paintWeather(el, big);
+    if (a.trop) this.paintMist(el, big, this.dirt(a.id) === 0); else this.paintWeather(el, big);
     if (big) { const hz = document.createElement("div"); hz.className = "hearts"; el.appendChild(hz); }
+  },
+  /* Tropenhaus: warme, feuchte Luft – feine Nebeltröpfchen steigen auf (nur wenn das Klima passt) */
+  paintMist(el, big, ok) {
+    if (!ok) return;
+    const box = document.createElement("div"); box.className = "trop-mist";
+    for (let i = 0; i < (big ? 12 : 6); i++) {
+      const p = document.createElement("i");
+      p.style.left = (4 + Math.random() * 90).toFixed(1) + "%"; p.style.top = (40 + Math.random() * 55).toFixed(1) + "%";
+      p.style.animationDuration = (4 + Math.random() * 3).toFixed(2) + "s"; p.style.animationDelay = (-Math.random() * 7).toFixed(2) + "s";
+      box.appendChild(p);
+    }
+    el.appendChild(box);
   },
   /* Tagesroutine + Spiel mit dem Spielzeug (solange es heute da ist) */
   toyRoutine(id) {
@@ -5656,7 +6189,7 @@ const App = {
       ${this.stageCard()}
       <section class="card" id="shop-food">
         <div class="card-title title-row"><span>🛒 Buy food <small class="ct-de">Futter kaufen</small></span><span class="pill gold">⭐ ${A.wallet} XP</span></div>
-        ${Object.entries(FOODS).map(([k, f]) => {
+        ${Object.entries(FOODS).filter(([k]) => !this.foodKeeperOnly(k, false)).map(([k, f]) => {
           const usable = need.has(k);
           if (!usable) return this.lockedRow();
           return `<div class="food-row"><span class="food-ico" data-icon="${k}"></span>
@@ -5722,6 +6255,7 @@ const App = {
         <p class="small">Füttert und putzt dazu alle Gehege, beendet Ereignisse und öffnet die Kasse für heute neu.</p>
         <button class="btn" data-tpower>💖 Power-Zoo dazu (alle Spielzeuge) – zweite Münze testen</button>
         <button class="btn" data-tfables>🦄 Alle Fabelwesen zum Anschauen freischalten</button>
+        <button class="btn" data-ttropen>🌴 Tropenhaus testen: ${this.tropenBuilt()}/${TROPEN.length} Gehege gebaut (tippen = alle / keins)</button>
         <button class="btn" data-tchamp>🏆 Monats-Belohnungen am Eingang testen: ${this.champCount()}/${CHAMP_ITEMS.length} (tippen = eine mehr)</button>
         <button class="btn" data-tend>↩︎ Test beenden (echte Zahl, Test-Fabelwesen wieder weg)</button>
         ${this.A.test && this.A.test.solid != null ? `<p class="small">⚠️ Test läuft: ${this.A.test.st5 != null ? this.A.test.st5 : "?"} Wörter auf Stufe 5, davon ${this.A.test.solid} sitzend vorgetäuscht.</p>` : ""}
@@ -5781,6 +6315,17 @@ const App = {
   },
 
   /* Lehrkräfte und Eltern: Abstände der Stufen, Tagesgrenze, Testwerkzeuge – hinter einer kleinen Rechenaufgabe */
+  /* Lehrkräfte: Fleiß-Zähler mit Tagesprotokoll und Korrektur */
+  revSection() {
+    const d = Store.data, t = U.today(), L = d.revLog || {}, adj = (d.revAdj || []).slice(-5).reverse();
+    const days = []; for (let i = 0; i < 14; i++) days.push(t - i);
+    const dname = x => { const dt = new Date(x * 864e5); return x === t ? "heute" : x === t - 1 ? "gestern" : dt.getUTCDate() + "." + (dt.getUTCMonth() + 1) + "."; };
+    return `<div class="t-rev"><p class="small"><b>Fleiß-Zähler (Wiederholungen): ${Plan.reviewsDone()}</b> – jedes Wort zählt höchstens einmal pro Tag (Bedeutung und Rechtschreibung getrennt).</p>
+      <div class="t-revlog">${days.map(x => `<span><em>${dname(x)}</em><b>${L[x] != null ? L[x] : "–"}</b></span>`).join("")}</div>
+      <p class="small">„–“ = an dem Tag nichts gezählt oder vor diesem Update.</p>
+      ${adj.length ? `<p class="small">Korrekturen: ${adj.map(a => `${dname(a.day)} ${a.n > 0 ? "+" : ""}${a.n}`).join(" · ")}</p>` : ""}
+      <p class="small">Zähler korrigieren: <input type="number" min="-1000" max="1000" inputmode="numeric" class="t-max" data-radj placeholder="z. B. 140"> <button class="btn" data-radjgo>Hinzufügen</button></p></div>`;
+  },
   teacherSection() {
     if (!this.teacher) return `<section class="card"><div class="card-title">👩‍🏫 Für Lehrkräfte</div>
       <p class="small">Einstellungen für die Lernstufen${TEST_MODE ? " und Testwerkzeuge" : ""}. Nur mit Passwort.</p>
@@ -5797,6 +6342,7 @@ const App = {
       <label class="t-check"><input type="checkbox" data-spm ${Plan.spellMeaning() ? "checked" : ""}> Richtig geschrieben (mit deutschem Wort als Vorgabe) zählt auch für die Bedeutung. Das halbiert die nötigen Wiederholungen.</label>
       <p class="small">Die Abstände 1, 2, 4, 7 und 14 Tage sind Faustregeln aus der Praxis, nicht wissenschaftlich als ideal belegt. Belegt ist nur, dass verteiltes Wiederholen besser wirkt als Lernen am Stück. Neue Abstände gelten ab der nächsten Antwort auf ein Wort; schon geplante Termine bleiben. Erreichte Stufen und Zähler bleiben immer erhalten.</p>
       <button class="btn primary" data-sdsave>Speichern</button>
+      ${this.revSection()}
       <button class="btn" data-sdreset>Standard (1, 2, 4, 7, 14, 30 · 12 Wiederholungen · 30 nach Pausen)</button>
       <button class="btn ghost" data-teacherclose>Bereich schließen</button>
     </section>`;
@@ -5831,6 +6377,18 @@ const App = {
   bind(app) {
     app.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { Sound.play("tap"); this.view = b.dataset.go; this.render(); });
     app.querySelectorAll("[data-enc]").forEach(b => b.onclick = () => { Sound.play("tap"); this.openEnc(b.dataset.enc); });
+    app.querySelectorAll("[data-world]").forEach(b => b.onclick = () => this.setWorld(b.dataset.world));
+    app.querySelectorAll("[data-tropen]").forEach(b => b.onclick = () => { Sound.play("tap"); this.tropenInfo(+b.dataset.tropen); });
+    app.querySelectorAll("[data-tropengate]").forEach(el => TropenGate.draw(el));
+    if (this.view === "zoo" && !app.dataset.swipe) {   // Wischen zwischen Zoo und Tropenhaus (nur deutlich waagerecht)
+      app.dataset.swipe = "1"; let sx = 0, sy = 0, st = 0;
+      app.addEventListener("touchstart", e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; st = Date.now(); }, { passive: true });
+      app.addEventListener("touchend", e => {
+        if (this.view !== "zoo" || document.querySelector(".dialog:not([hidden])")) return;
+        const p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
+        if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy) && Date.now() - st < 800) this.setWorld(dx < 0 ? "tropen" : "zoo");
+      }, { passive: true });
+    }
     app.querySelectorAll("[data-gate]").forEach(b => b.onclick = () => { Sound.play("tap"); this.openGate(); });
     app.querySelectorAll("[data-special]").forEach(b => b.onclick = () => { Sound.play("tap");
       const a = ANIMALS.find(x => x.need), n = Plan.reached5Count(), n6 = Plan.satEverCount();
@@ -5894,6 +6452,8 @@ const App = {
       Store.data.settings.learnGoal = Math.max(4, Math.min(60, Math.round(+app.querySelector("[data-lgoal]").value) || CONFIG.LEARN_GOAL));
       Store.save(); Sound.play("coin"); this.render(true);
     };
+    const rag = app.querySelector("[data-radjgo]");
+    if (rag) rag.onclick = () => { const n = Math.round(+app.querySelector("[data-radj]").value) || 0; if (!n || Math.abs(n) > 1000) return; Plan.adjustReviews(n); this.render(true); };
     const sdr = app.querySelector("[data-sdreset]");
     if (sdr) sdr.onclick = () => { delete Store.data.settings.stageDays; delete Store.data.settings.dailyMax; delete Store.data.settings.spellMeaning; delete Store.data.settings.reviewPerLesson; delete Store.data.settings.sitsSpell5; delete Store.data.settings.learnGoal; Store.save(); this.render(true); };
     app.querySelectorAll("[data-skipdays]").forEach(b => b.onclick = () => { this.skipDays(+b.dataset.skipdays); b.textContent = "✓ " + b.dataset.skipdays + " Tage vorgespult"; });
@@ -5903,12 +6463,18 @@ const App = {
       const A = this.A, t = U.today(), n = Math.max(0, Math.min(400, +app.querySelector("[data-tsolid]").value || 0));
       const n5 = Math.max(n, Math.min(400, +app.querySelector("[data-tst5]").value || 0));
       A.test = Object.assign(A.test || {}, { solid: n, st5: n5 });
-      A.unlocked.forEach(id => { const x = A.animals[id]; x.fed = t; x.clean = t; x.comforted = t; x.part = null; });
+      this.careIds().forEach(id => { const x = A.animals[id]; x.fed = t; x.clean = t; x.comforted = t; x.part = null; });
       A.event = null; A.ticketDay = null; Store.save(); this.checkZoo();
       tv.textContent = `✓ ${n5} auf Stufe 5, davon ${n} sitzend · Kasse offen – schau in den Zoo`;
     };
     const tpw = app.querySelector("[data-tpower]");
-    if (tpw) tpw.onclick = () => { const A = this.A, t = U.today(); A.unlocked.forEach(id => { A.animals[id].toy = t; }); A.ticket2Day = null; Store.save(); this.checkZoo(); tpw.textContent = "✓ Power-Zoo – zweite Münze an der Kasse"; };
+    if (tpw) tpw.onclick = () => { const A = this.A, t = U.today(); this.careIds().forEach(id => { A.animals[id].toy = t; }); A.ticket2Day = null; Store.save(); this.checkZoo(); tpw.textContent = "✓ Power-Zoo – zweite Münze an der Kasse"; };
+    const ttr = app.querySelector("[data-ttropen]");
+    if (ttr) ttr.onclick = () => { const A = this.A, t = U.today(); A.test = A.test || {}; A.test.tropen = this.tropenBuilt() >= TROPEN.length ? 0 : TROPEN.length;
+      A.test.tropMade = A.test.tropMade || [];
+      TROPEN.forEach(x => { if (!A.animals[x.id]) { A.animals[x.id] = { fed: t, clean: t }; A.test.tropMade.push(x.id); } });
+      Store.save();
+      ttr.textContent = `✓ ${A.test.tropen}/${TROPEN.length} Tropenhaus-Gehege gebaut – Pfleger Mio übernimmt ${A.test.tropen} Zoo-Gehege`; };
     const tcm = app.querySelector("[data-tchamp]");
     if (tcm) tcm.onclick = () => { const A = this.A; A.test = A.test || {}; A.test.champ = (this.champCount() + 1) % (CHAMP_ITEMS.length + 1); Store.save();
       tcm.textContent = `✓ ${A.test.champ}/${CHAMP_ITEMS.length} Monats-Belohnungen – schau zum Eingang`; };
@@ -5922,6 +6488,8 @@ const App = {
     if (te) te.onclick = () => {
       const A = this.A, T = A.test || {};
       (T.fables || []).forEach(id => { delete A.fables[id]; if (A.look) delete A.look[id]; });
+      (T.tropMade || []).forEach(id => { if (!(A.tropen || []).includes(id)) delete A.animals[id]; });
+      if (T.tropen) { const t = U.today(); A.unlocked.forEach(id => { if (this.keeper(id)) { A.animals[id].fed = Math.max(A.animals[id].fed, t); A.animals[id].clean = Math.max(A.animals[id].clean, t); } }); }
       delete A.test; Store.save(); this.render(true);
     };
     const sk = app.querySelector("[data-skipday]");
@@ -6005,10 +6573,11 @@ const App = {
       : (two ? `${hu === 1 ? "haben ein bisschen" : "haben"} Hunger – ${given} von 2 Portionen` : ["", "hat ein bisschen Hunger", "hat Hunger"][hu]);
     const hungerEn = hu === 0 ? (two ? "are full and happy." : "is full and happy.")
       : (two ? `are ${hu === 1 ? "a little " : ""}hungry – ${given} of 2 portions.` : ["", "is a little hungry.", "is hungry."][hu]);
-    const dirtDe = ["Sauber ✨", "Ein bisschen schmutzig", "Schmutzig"][di], dirtEn = ["Clean", "A little dirty", "Dirty"][di];
+    const dirtDe = a.trop ? ["Klima passt: warm und feucht ☀️💧", "Es wird ein bisschen kühl und trocken", "Viel zu kalt und trocken!"][di] : ["Sauber ✨", "Ein bisschen schmutzig", "Schmutzig"][di],
+      dirtEn = a.trop ? ["Warm and humid – just right.", "It's getting a bit cool and dry.", "Much too cold and dry!"][di] : ["Clean", "A little dirty", "Dirty"][di];
     const sad = this.sad(id);
-    const why = [hu >= 2 ? "Gestern gab es kein Futter." : "", di >= 2 ? "Gestern hat niemand sauber gemacht." : ""].filter(Boolean).join(" ");
-    const whyEn = [hu >= 2 ? "There was no food yesterday." : "", di >= 2 ? "Nobody cleaned yesterday." : ""].filter(Boolean).join(" ");
+    const why = [hu >= 2 ? "Gestern gab es kein Futter." : "", di >= 2 ? (a.trop ? "Gestern hat niemand das Klima geregelt." : "Gestern hat niemand sauber gemacht.") : ""].filter(Boolean).join(" ");
+    const whyEn = [hu >= 2 ? "There was no food yesterday." : "", di >= 2 ? (a.trop ? "Nobody looked after the climate yesterday." : "Nobody cleaned yesterday.") : ""].filter(Boolean).join(" ");
     const E = ev ? EVENTS[ev.type] : null;
     const d = this.dialog(`
       <div class="enc-big"><div class="scene big" data-bigscene></div></div>
@@ -6017,15 +6586,18 @@ const App = {
         ${this.bbtn("data-comfort", `💛 Trösten · ${ZOO.COMFORT_TASKS} Aufgaben`, `Comfort · ${ZOO.COMFORT_TASKS} tasks`)}</div>` : ""}
       ${ev ? `<div class="row ev-row"><div>${this.bi(`<b>⚠️ ${U.esc(E.title)}</b>`, E.enTitle)}</div>
         ${sad ? `<p class="small">${this.bi("Erst trösten.", "Comfort first.")}</p>` : this.bbtn("data-event", `🛠️ ${E.action} · ${ZOO.EVENT_TASKS} Aufgaben`, `${E.enAction} · ${ZOO.EVENT_TASKS} tasks`)}</div>` : ""}
+      ${this.keeper(id) ? `<div class="row"><div class="row-txt">🛒 ${this.bi(`Pfleger Mio füttert und putzt hier jeden Tag. ${who} ${two ? "sind" : "ist"} satt und das Gehege ist sauber ✨`, `Keeper Mio feeds and cleans here every day.`)}</div>
+        ${A.animals[id].freeFed === U.today() ? `<p class="small">${this.bi("Heute hast du schon gefüttert 😊", "You already fed them today.")}</p>`
+          : this.bbtn("data-feedfree", `Trotzdem füttern · gratis, 1× am Tag`, `Feed anyway · free, once a day`, "")}</div>` : `
       <div class="row"><div class="row-txt"><span data-icon="${a.food}"></span> ${this.bi(`${who} ${hungerDe}`, `${whoEn} ${hungerEn}`)}</div>
         ${hu === 0 ? "" : sad ? `<p class="small">${this.bi("Erst trösten, dann füttern.", "Comfort first, then feed.")}</p>`
           : ev ? `<p class="small">${this.bi(`Zuerst: ${E.action}. Danach kannst du füttern.`, `First: ${E.enAction.toLowerCase()}. Then you can feed.`)}</p>`
           : A.inv[a.food] > 0 ? this.bbtn("data-feed", `Füttern (${food.name}: ${A.inv[a.food]})${two ? ` · Portion ${given + 1} von 2` : ""}`, `Feed (${food.en}: ${A.inv[a.food]})${two ? ` · portion ${given + 1} of 2` : ""}`)
           : this.bbtn("data-toshop", `Kein ${food.name} da – zum Shop`, `No ${food.en} – go to the shop`, "")}</div>
-      <div class="row" data-cleanrow><div class="row-txt">🧹 ${this.bi(dirtDe, dirtEn)}</div>
-        ${di === 0 ? "" : sad ? `<p class="small">${this.bi("Erst trösten, dann putzen.", "Comfort first, then clean.")}</p>`
-          : this.bbtn("data-clean", `Putzen · ${ZOO.CLEAN_TASKS} Aufgaben`, `Clean · ${ZOO.CLEAN_TASKS} tasks`)
-            + (A.jokers > 0 ? this.bbtn("data-joker", `🦊 Mio hilft · Joker (${A.jokers})`, `Mio helps · joker (${A.jokers})`, "joker") : "")}</div>
+      <div class="row" data-cleanrow><div class="row-txt">${a.trop ? "🌡️" : "🧹"} ${this.bi(dirtDe, dirtEn)}</div>
+        ${di === 0 ? "" : sad ? `<p class="small">${a.trop ? this.bi("Erst trösten, dann das Klima regeln.", "Comfort first, then fix the climate.") : this.bi("Erst trösten, dann putzen.", "Comfort first, then clean.")}</p>`
+          : (a.trop ? this.bbtn("data-clean", `💧 Klima regeln · ${ZOO.CLEAN_TASKS} Aufgaben`, `Warm and humid · ${ZOO.CLEAN_TASKS} tasks`) : this.bbtn("data-clean", `Putzen · ${ZOO.CLEAN_TASKS} Aufgaben`, `Clean · ${ZOO.CLEAN_TASKS} tasks`))
+            + (A.jokers > 0 ? this.bbtn("data-joker", a.trop ? `🦊 Mio mit dem Dampfkessel · Joker (${A.jokers})` : `🦊 Mio hilft · Joker (${A.jokers})`, a.trop ? `Mio's steam kettle · joker (${A.jokers})` : `Mio helps · joker (${A.jokers})`, "joker") : "")}</div>`}
       <div class="row" data-toyrow></div>
       ${this.forms(id).length > 1 ? `<div class="row"><div class="row-txt">✨ ${this.bi(`Aussehen: ${this.formName(id, this.formOf(id))}`, `Look: ${this.formEn(id, this.formOf(id))}`)}</div>
         ${this.forms(id).filter(f => f !== this.formOf(id)).map(f => this.bbtn(`data-setform="${f}"`, `⇄ Zu ${this.formName(id, f)} wechseln`, `Switch to ${this.formEn(id, f)}`, "")).join("")}</div>` : ""}
@@ -6043,6 +6615,17 @@ const App = {
     const sc = d.querySelector("[data-bigscene]");
     this.scene(sc, a, true);
     d.querySelectorAll(".row-txt [data-icon]").forEach(el => el.appendChild(Pix.icon(el.dataset.icon)));
+    const ff = d.querySelector("[data-feedfree]");
+    if (ff) ff.onclick = () => {   // Pfleger-Gehege: einmal am Tag gratis füttern, nur aus Spaß
+      const x = A.animals[id], t = U.today(); if (x.freeFed === t) return;
+      x.freeFed = t; Store.save(); ff.disabled = true;
+      const sc0 = d.querySelector("[data-bigscene]"), two = this.hasFriend(id), spot1 = this.headSpot(id, a.pos), spot2 = two ? this.headSpot(id, FRIENDS[id].pos) : null;
+      this.flyFood(sc0, a.food, two ? spot2 : spot1, () => {
+        Sound.play("finish"); Confetti.burst(40);
+        if (spot2) { this.heartsAt(sc0, spot1, 4); this.heartsAt(sc0, spot2, 4); } else this.heartsAt(sc0, spot1, 5);
+        ff.outerHTML = `<div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">Yummy! Danke für den Extra-Happen!</div></div>`;
+      });
+    };
     const fb = d.querySelector("[data-feed]");
     if (fb) fb.onclick = () => this.feed(a, d);
     const ts = d.querySelector(".row:not([data-toyrow]) [data-toshop]");
@@ -6055,7 +6638,8 @@ const App = {
     const jb = d.querySelector("[data-joker]");
     if (jb) jb.onclick = () => this.useJoker(a, d);
     const cb = d.querySelector("[data-clean]");
-    if (cb) cb.onclick = () => { d.hidden = true; this.afterMsg = () => this.celebrate(a, "Sparkling clean!", "Das Gehege glänzt wieder."); this.practice(ZOO.CLEAN_TASKS, "Sparkling clean!", () => { A.animals[id].clean = U.today(); Store.save(); this.checkZoo(); }, false, id); };
+    if (cb) cb.onclick = () => { d.hidden = true; const cl = a.trop ? ["Warm and humid!", "Wieder schön warm und feucht – wie im Regenwald."] : ["Sparkling clean!", "Das Gehege glänzt wieder."];
+      this.afterMsg = () => this.celebrate(a, cl[0], cl[1]); this.practice(ZOO.CLEAN_TASKS, cl[0], () => { A.animals[id].clean = U.today(); Store.save(); this.checkZoo(); }, false, id); };
     const cf = d.querySelector("[data-comfort]");
     if (cf) cf.onclick = () => { d.hidden = true;
       this.afterMsg = () => this.celebrate(a, "Feeling better!", `${a.der} ist wieder froh. Jetzt füttern und sauber machen!`);
@@ -6136,17 +6720,17 @@ const App = {
   /* Spielzeug-Zeile im Gehege-Fenster */
   toyRow(a, d) {
     const A = this.A, id = a.id, toy = this.toy(id), set = TOY_SETS[id], row = d.querySelector("[data-toyrow]");
-    const names = set.map(x => x.name), namesTxt = names.slice(0, -1).join(", ") + " oder " + names[names.length - 1];
-    const namesEn = set.map(x => x.en), namesEnTxt = namesEn.slice(0, -1).join(", ") + " or " + namesEn[namesEn.length - 1];
+    const names = set.map(x => x.name), namesTxt = names.length > 1 ? names.slice(0, -1).join(", ") + " oder " + names[names.length - 1] : names[0];
+    const namesEn = set.map(x => x.en), namesEnTxt = namesEn.length > 1 ? namesEn.slice(0, -1).join(", ") + " or " + namesEn[namesEn.length - 1] : namesEn[0];
     if (!row) return;
     const hu = this.hunger(id), ev = A.event && A.event.animal === id ? A.event : null;
     const two = this.hasFriend(id);
     row.innerHTML = `<div class="row-txt"><span class="px-wrap"></span> ${this.played(id)
         ? this.bi(`${two ? "Beide " + a.friend.plural + " haben" : a.der + " hat"} heute schon gespielt 💖`, `${two ? "Both " + a.enPl + " have" : this.enName(a) + " has"} already played today.`)
-        : this.bi(`Spielzeug: Überraschung! ${namesTxt}`, `Toy: surprise! ${namesEnTxt}`)}</div>
+        : set.length > 1 ? this.bi(`Spielzeug: Überraschung! ${namesTxt}`, `Toy: surprise! ${namesEnTxt}`) : this.bi(`Spielzeug: ${namesTxt}`, `Toy: ${namesEnTxt}`)}</div>
       ${this.played(id) ? "" : this.sad(id) ? `<p class="small">${this.bi("Erst trösten.", "Comfort first.")}</p>`
         : ev ? `<p class="small">${this.bi(`Zuerst: ${EVENTS[ev.type].action}.`, `First: ${EVENTS[ev.type].enAction.toLowerCase()}.`)}</p>`
-        : hu > 0 || this.dirt(id) > 0 ? `<p class="small">${this.bi("Erst füttern und sauber machen, dann spielen.", "First feed and clean, then play.")}</p>`
+        : hu > 0 || this.dirt(id) > 0 ? `<p class="small">${a.trop ? this.bi("Erst füttern und das Klima regeln, dann spielen.", "First feed and fix the climate, then play.") : this.bi("Erst füttern und sauber machen, dann spielen.", "First feed and clean, then play.")}</p>`
         : this.bbtn("data-toy", `🎁 Spielzeug erspielen · ${ZOO.TOY_TASKS} Aufgaben`, `Win a toy · ${ZOO.TOY_TASKS} tasks`)}`;
     const pw = row.querySelector(".px-wrap");
     if (this.played(id)) pw.appendChild(Pix.icon(toy.sprite)); else set.forEach(x => pw.appendChild(Pix.icon(x.sprite)));
@@ -6454,7 +7038,7 @@ const App = {
       return { st: "done", n: tot, xp: totXp };
     }
     if (n < 1) return { st: "nowords", n, xp };
-    if (!this.zooOpen()) return { st: A.unlocked.some(id => this.sad(id)) ? "sad" : "closed", n, xp };
+    if (!this.zooOpen()) return { st: this.careIds().some(id => this.sad(id)) ? "sad" : "closed", n, xp };
     return { st: "ready", n, xp, fest: tw.fest };
   },
   /* Besucher kommen, sobald heute alle Tiere satt und alle Gehege sauber sind (Happy Zoo) */
@@ -6833,6 +7417,8 @@ const App = {
     if (d.dueCount) d.dueCount.day -= 1;
     if (d.examSeen) d.examSeen.day -= 1;
     if (d.revSeen) d.revSeen.day -= 1;
+    if (d.revLog) { const L = {}; Object.keys(d.revLog).forEach(k => { L[+k - 1] = d.revLog[k]; }); d.revLog = L; }
+    if (d.revAdj) d.revAdj.forEach(a => { a.day -= 1; });
     Object.keys(A.babyWait || {}).forEach(k => A.babyWait[k] -= 1);
     if (d.lastLessonDay != null) d.lastLessonDay -= 1;
     if (d.lastPlayDay != null) d.lastPlayDay -= 1;
