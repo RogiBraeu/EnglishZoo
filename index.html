@@ -788,13 +788,17 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 #save-warn .btn { flex: 1 1 100%; }
 #save-warn.shake { animation: swShake .4s; }
 @keyframes swShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* v1.72: Gehege, die man noch nicht bauen kann, sind fast undurchsichtig */
+.scene.fogged.dense .tropen-img { filter: blur(5px) saturate(.3) brightness(1.25); }
+.scene.fogged.dense::after { background: linear-gradient(160deg, rgba(240,250,248,.93), rgba(215,236,232,.9)); }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.71";
+const APP_VERSION = "1.72";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -5243,6 +5247,8 @@ const App = {
   /* Mio ist Pfleger: pro gebautem Tropenhaus-Gehege ein Zoo-Gehege, in fester Reihenfolge */
   keeper(id) { const i = KEEPER_ORDER.indexOf(id); return i >= 0 && i < this.tropenBuilt(); },
   /* Futter, das nur noch Pfleger-Tiere fressen (Mio kauft es selbst) – verschwindet aus Shop und Vorratsleiste */
+  /* Pfleger-Gehege: wie viele Tiere heute schon einen Gratis-Happen bekommen haben */
+  freePart(id) { const p = this.A.animals[id].freePart; return p && p.day === U.today() && this.A.animals[id].freeFed !== U.today() ? p.n : 0; },
   foodKeeperOnly(f, keepStock) { const A = this.A; return !this.foodNeeded().has(f) && A.unlocked.some(id => this.animal(id).food === f) && !(keepStock !== false && A.inv[f] > 0); },
   /* Deutsch mit englischer Zeile darunter (1:1) */
   /* zweisprachig: Englisch groß, Deutsch klein darunter (Emojis wandern mit nach oben) */
@@ -5787,9 +5793,9 @@ const App = {
         <div class="bubble"><b>Welcome to the tropical house!</b><br>${nb ? "Hier ist es warm und feucht wie im Regenwald. Füttern, Klima regeln und spielen – genau wie im Zoo." : "Willkommen im Tropenhaus! Sammle Happy- und Power-Zoo-Tage – dann kannst du hier Gehege bauen."}</div></div>
       ${this.statusCard()}
       <div class="zoo-grid">
-        <button class="world-arrow back" data-world="zoo"><b>‹</b><span>🦒 Zoo <small>zurück zum Zoo</small></span></button>
         <div class="enc gate-card tropen-gate"><div class="scene gate-scene" data-tropengate></div>
           <div class="enc-name"><span>Tropical House</span><span class="enc-ico">🌴 ${nb}/${TROPEN.length}</span></div></div>
+        <button class="world-arrow back" data-world="zoo"><b>‹</b><span>🦒 Zoo <small>zurück zum Zoo</small></span></button>
         ${TROPEN.map((t, i) => this.tropenCard(i)).join("")}</div>`;
   },
   tropenCard(i) {
@@ -5797,7 +5803,7 @@ const App = {
     const name = t.en[0].toUpperCase() + t.en.slice(1);
     if (s.built) return this.encCard(t);
     const prog = `❤️${Math.min(this.happyDays(), t.happy)}/${t.happy} 💖${Math.min(this.powerDays(), t.power)}/${t.power}`;
-    return `<button class="enc tropen locked${s.next ? " next" : ""}${s.ready ? " ready" : ""}" data-tropen="${i}"><div class="scene fogged">${img}<span class="fog-lock">${s.ready ? "🔨" : "🔒"}</span></div>
+    return `<button class="enc tropen locked${s.next ? " next" : ""}${s.ready ? " ready" : ""}" data-tropen="${i}"><div class="scene fogged${s.ready ? "" : " dense"}">${img}<span class="fog-lock">${s.ready ? "🔨" : "🔒"}</span></div>
       <div class="enc-name"><span>${U.esc(name)}</span><span class="enc-ico">${s.next ? prog : "🔒"}</span></div></button>`;
   },
   tropenInfo(i) {
@@ -5814,7 +5820,7 @@ const App = {
          ${kid ? `<p class="small">🛒 Sobald das Gehege steht, kümmert sich Pfleger Mio um ${U.esc(kid.fuer)}: Füttern und Putzen übernimmt Mio, du erspielst dort nur noch das Spielzeug.</p>` : ""}
          ${s.ready ? (canPay ? this.bbtn("data-build", `🔨 Gehege bauen · ⭐ ${t.xp} XP`, `Build the enclosure · ${t.xp} XP`)
            : `<p>🔨 Alles geschafft! Zum Bauen fehlen dir noch <b>${t.xp - A.wallet} XP</b> – du hast ${A.wallet}.</p>`) : "<p>Weiter so – jeder Tag zählt!</p>"}`;
-    this.dialog(`<div class="enc-big"><div class="scene big${s.built ? "" : " fogged"}"><img class="tropen-img" src="${TROPEN_PREV[t.id]}" alt=""></div></div>
+    this.dialog(`<div class="enc-big"><div class="scene big${s.built ? "" : s.ready ? " fogged" : " fogged dense"}"><img class="tropen-img" src="${TROPEN_PREV[t.id]}" alt=""></div></div>
       <p class="dlg-title">${U.esc(t.en[0].toUpperCase() + t.en.slice(1))} enclosure</p><p class="dlg-en">${U.esc(t.name)}-Gehege · frisst ${U.esc(FOOD_NAMES_DE[t.food] || t.food)}</p>
       ${body}<button class="btn ghost bi-btn" data-close><span>Close</span><em class="en">Schließen</em></button>`, d => {
         const bb = d.querySelector("[data-build]"); if (bb) bb.onclick = () => this.buildTropen(i);
@@ -5835,7 +5841,11 @@ const App = {
       ${kidHere ? `<div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">🛒 Ab jetzt bin ich Pfleger im ${U.esc(this.animal(kid).geh)}-Gehege: Füttern und Putzen mache ich. Du erspielst dort nur noch das Spielzeug!</div></div>` : ""}
       <button class="btn primary big" data-close>Super!</button>`, d => { d.dataset.rerender = "1"; this.scene(d.querySelector("[data-bigscene]"), t, true); });
   },
-  setWorld(w) { if (this.world === w) return; this.world = w; Sound.play("tap"); this.render(); window.scrollTo(0, 0); },
+  setWorld(w) {
+    if (this.world === w) return; this.world = w; Sound.play("tap"); this.render();
+    const g = document.querySelector(w === "tropen" ? ".tropen-gate" : "[data-gate]");   // Eingang an den oberen Bildschirmrand, darunter gleich die Gehege
+    window.scrollTo(0, g ? Math.max(0, g.getBoundingClientRect().top + window.scrollY - 8) : 0);
+  },
   statusCard() {
     const ids = this.careIds(), n1 = ids.filter(id => this.heart1(id)).length, n2 = ids.filter(id => this.heart2(id)).length;
     return `<div class="zoo-status">
@@ -6588,7 +6598,8 @@ const App = {
         ${sad ? `<p class="small">${this.bi("Erst trösten.", "Comfort first.")}</p>` : this.bbtn("data-event", `🛠️ ${E.action} · ${ZOO.EVENT_TASKS} Aufgaben`, `${E.enAction} · ${ZOO.EVENT_TASKS} tasks`)}</div>` : ""}
       ${this.keeper(id) ? `<div class="row"><div class="row-txt">🛒 ${this.bi(`Pfleger Mio füttert und putzt hier jeden Tag. ${who} ${two ? "sind" : "ist"} satt und das Gehege ist sauber ✨`, `Keeper Mio feeds and cleans here every day.`)}</div>
         ${A.animals[id].freeFed === U.today() ? `<p class="small">${this.bi("Heute hast du schon gefüttert 😊", "You already fed them today.")}</p>`
-          : this.bbtn("data-feedfree", `Trotzdem füttern · gratis, 1× am Tag`, `Feed anyway · free, once a day`, "")}</div>` : `
+          : this.freePart(id) ? this.bbtn("data-feedfree", `Jetzt das zweite Tier füttern · gratis`, `Now feed the second one · free`, "")
+          : this.bbtn("data-feedfree", two ? `Trotzdem füttern · gratis, jedes Tier 1× am Tag` : `Trotzdem füttern · gratis, 1× am Tag`, `Feed anyway · free, once a day`, "")}</div>` : `
       <div class="row"><div class="row-txt"><span data-icon="${a.food}"></span> ${this.bi(`${who} ${hungerDe}`, `${whoEn} ${hungerEn}`)}</div>
         ${hu === 0 ? "" : sad ? `<p class="small">${this.bi("Erst trösten, dann füttern.", "Comfort first, then feed.")}</p>`
           : ev ? `<p class="small">${this.bi(`Zuerst: ${E.action}. Danach kannst du füttern.`, `First: ${E.enAction.toLowerCase()}. Then you can feed.`)}</p>`
@@ -6617,13 +6628,16 @@ const App = {
     d.querySelectorAll(".row-txt [data-icon]").forEach(el => el.appendChild(Pix.icon(el.dataset.icon)));
     const ff = d.querySelector("[data-feedfree]");
     if (ff) ff.onclick = () => {   // Pfleger-Gehege: einmal am Tag gratis füttern, nur aus Spaß
-      const x = A.animals[id], t = U.today(); if (x.freeFed === t) return;
-      x.freeFed = t; Store.save(); ff.disabled = true;
-      const sc0 = d.querySelector("[data-bigscene]"), two = this.hasFriend(id), spot1 = this.headSpot(id, a.pos), spot2 = two ? this.headSpot(id, FRIENDS[id].pos) : null;
-      this.flyFood(sc0, a.food, two ? spot2 : spot1, () => {
-        Sound.play("finish"); Confetti.burst(40);
-        if (spot2) { this.heartsAt(sc0, spot1, 4); this.heartsAt(sc0, spot2, 4); } else this.heartsAt(sc0, spot1, 5);
-        ff.outerHTML = `<div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">Yummy! Danke für den Extra-Happen!</div></div>`;
+      const x = A.animals[id], t = U.today(); if (x.freeFed === t || ff.disabled) return;
+      const two = this.hasFriend(id), n = this.freePart(id) + 1, last = !two || n >= 2;
+      x.freePart = { day: t, n }; if (last) x.freeFed = t;
+      Store.save(); ff.disabled = true;
+      const sc0 = d.querySelector("[data-bigscene]"), spot = n === 2 ? this.headSpot(id, FRIENDS[id].pos) : this.headSpot(id, a.pos);
+      this.flyFood(sc0, a.food, spot, () => {
+        Sound.play(last ? "finish" : "coin"); if (last) Confetti.burst(40);
+        this.heartsAt(sc0, spot, 5);
+        if (last) ff.outerHTML = `<div class="yum"><div class="yum-mio">${Mio.svg("cheer")}</div><div class="bubble">Yummy! Danke für den Extra-Happen!</div></div>`;
+        else { ff.disabled = false; ff.innerHTML = `<span>Now feed the second one · free</span><em class="en">Jetzt das zweite Tier füttern · gratis</em>`; }
       });
     };
     const fb = d.querySelector("[data-feed]");
