@@ -807,13 +807,39 @@ u.vw { text-decoration: underline; text-decoration-thickness: 3px; text-underlin
 @keyframes ktFood { 0% { left: var(--x0); top: var(--y0); } 50% { top: calc(var(--y1) - 14%); } 100% { left: var(--x1); top: var(--y1); } }
 .scene .ktour-spark { position: absolute; z-index: 85; font-size: 9px; pointer-events: none; animation: ktSpark .9s ease-out forwards; }
 @keyframes ktSpark { 0% { transform: scale(.3); opacity: 0; } 40% { transform: scale(1.1); opacity: 1; } 100% { transform: translateY(-120%) scale(.8); opacity: 0; } }
+
+/* v1.76: Tropenhaus-Deko */
+.scene .tdeco.tdb { visibility: hidden; }
+.scene .tdeco.tda, .scene .tdeco.tdb { animation-timing-function: steps(1); animation-iteration-count: infinite; }
+.scene .tdeco.tda { animation-name: tdA; } .scene .tdeco.tdb { animation-name: tdB; }
+@keyframes tdA { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes tdB { 0% { visibility: hidden; } 50% { visibility: visible; } }
+.scene .tdeco.tdeco-hop.tda { animation-name: tdHopA; } .scene .tdeco.tdeco-hop.tdb { animation-name: tdHopB; }
+@keyframes tdHopA { 0%, 84% { visibility: visible; } 85%, 100% { visibility: hidden; } }
+@keyframes tdHopB { 0%, 84% { visibility: hidden; } 85%, 100% { visibility: visible; } }
+.scene .tbfly { position: absolute; width: 7.8%; z-index: 72; pointer-events: none; animation: tbf0 13s ease-in-out infinite; line-height: 0; }
+.scene .tbfly canvas { position: absolute; left: 0; top: 0; width: 100%; height: auto; image-rendering: pixelated; animation: tdA .35s steps(1) infinite; }
+.scene .tbfly canvas.tdb { animation-name: tdB; visibility: hidden; }
+.scene .tbfly.f1 { animation-name: tbf1; animation-duration: 16s; animation-delay: -5s; }
+.scene .tbfly.f2 { animation-name: tbf2; animation-duration: 11s; animation-delay: -8s; }
+@keyframes tbf0 { 0% { left: 10%; top: 30%; } 25% { left: 35%; top: 18%; } 50% { left: 60%; top: 34%; } 75% { left: 38%; top: 50%; } 100% { left: 10%; top: 30%; } }
+@keyframes tbf1 { 0% { left: 70%; top: 15%; } 30% { left: 45%; top: 40%; } 60% { left: 20%; top: 22%; } 100% { left: 70%; top: 15%; } }
+@keyframes tbf2 { 0% { left: 30%; top: 60%; } 33% { left: 80%; top: 45%; } 66% { left: 55%; top: 12%; } 100% { left: 30%; top: 60%; } }
+.scene .tfirefly { position: absolute; width: 1.6%; aspect-ratio: 1; border-radius: 50%; background: #fff6a0; box-shadow: 0 0 4px 2px rgba(255, 240, 120, .75); z-index: 71; pointer-events: none; animation: tff 4s ease-in-out infinite; opacity: 0; }
+@keyframes tff { 0%, 100% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 50% { opacity: .9; transform: translate(40%, -60%); } 70% { opacity: .2; } }
+.scene .parrot-word { position: absolute; left: 36%; top: 1%; z-index: 76; background: #fff; border: 2px solid #2a2130; border-radius: 8px; padding: 1px 6px; font-weight: 800; font-size: clamp(8px, 2.6vw, 13px); color: #2a2130; white-space: nowrap; pointer-events: none; animation: pword 12s ease-in-out infinite; opacity: 0; }
+@keyframes pword { 0%, 55% { opacity: 0; transform: scale(.6); } 60%, 85% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(.8); } }
+.tdeco-row .row-txt { display: flex; gap: 8px; align-items: center; }
+.tdeco-ico { width: 34px; flex: none; display: flex; justify-content: center; }
+.tdeco-ico canvas { max-width: 34px; max-height: 30px; image-rendering: pixelated; }
+@media (prefers-reduced-motion: reduce) { .scene .tbfly, .scene .tfirefly, .scene .parrot-word { animation: none; } .scene .tdeco.tdb { display: none; } .scene .tdeco.tda { animation: none; visibility: visible; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
 <div id="lesson" hidden></div>
 <script>
-const APP_VERSION = "1.74";
+const APP_VERSION = "1.76";
 const APP_CHANNEL = "test";   /* "test" = interne Testversion, "public" = Version für alle (setzt build.py) */
 const TEST_TOOLS = true;
 /* =====================================================================
@@ -3254,6 +3280,92 @@ const TROP_SPR = {
   tr_steam: ["...w.", ".w..w", "w..w.", ".w..."]
 };
 Object.assign(SPR, TROP_SPR);
+/* v1.76: Tropenhaus-Deko – Bilder (gleiche Farbpalette wie die Tropentiere, plus ein paar neue Farben) */
+Object.assign(TPAL, {"P": "#c45ab8", "i": "#f0b8f8", "C": "#6fe3f0", "Z": "#fff6a0", "x": "#3a6fb0", "s": "#9fd8f5"});
+const TDECO_SPR = {
+  tr_orchid: ["....kkk....", "...kPPPk...", "...kPyPkk..", "...kPPPkik.", "....kkkiyik", ".....l.kik.", ".k...l..kk.", "kLkk.l.kLLk", "kLLLklkLLLk", ".kLkkkkkkk.", "..knnnnnk..", "..knnnnnk..", "..kNNNNNk..", "...kkkkk..."],
+  tr_orchid_b: [".....kkk...", "....kPPPk..", "....kPyPkk.", "....kPPPkik", ".....kkkik.", "......l.k..", ".k...l..kk.", "kLkk.l.kLLk", "kLLLklkLLLk", ".kLkkkkkkk.", "..knnnnnk..", "..knnnnnk..", "..kNNNNNk..", "...kkkkk..."],
+  tr_fall: ["...........GGGGdG", "...........sweGGG", "...........sewGgG", "..........seegdGG", "..........seeGGGd", ".........seeGGGGG", ".........seeGdGGg", "........weeGGGgdG", "........swe.gGGGG", ".......sew.mLGGGG", ".......see..GGdGG", ".......see...GGgd", "......see.....GGG", "......see.....LGG", "......wee....GGdG", ".....swe...mGGGGg", ".....sew.....GgGG", ".....sew....gGdGG", "....wsee...GGGGGd", "....GswGG..dGGGGG", ".GgGweeweGGGGdGgG", "GgeeeeeeeeeGG....", ".GGgsssssgGG.....", "....GgGGg........"],
+  tr_fall_b: ["...........GGGGdG", "...........seeGGG", "...........weeGgG", "..........swegdGG", "..........sewGGGd", ".........seeGGGGG", ".........seeGdGGg", "........seeGGGgdG", "........see.gGGGG", ".......wee.mLGGGG", ".......swe..GGdGG", ".......sew...GGgd", "......see.....GGG", "......see.....LGG", "......see....GGdG", ".....see...mGGGGg", ".....wee.....GgGG", ".....swe....gGdGG", ".....wew...GGGGGd", "....GswGG..dGGGGG", ".GgGeeweeGGGGdGgG", "GgeeeeeeeeeGG....", ".GGgsssssgGG.....", "....GgGGg........"],
+  tr_fallr: [".......GGGGdG", ".......sweGGG", ".......sewGgG", "......seegdGG", "......seeGGGd", ".....seeGGGGG", ".....seeGdGGg", "....weeGGGgdG", "....swe.gGGGG", "...sew.mLGGGG", "...see..GGdGG", "...see...GGgd", "..see.....GGG", "..see.....LGG", "..wee....GGdG", ".swe...mGGGGg", ".sew.....GgGG", ".sew....gGdGG", "wsee...GGGGGd", ".sw....dGGGGG", "......GGGdGgG"],
+  tr_fallr_b: ["......GGGGdG.", "......seeGGG.", "......weeGgG.", ".....swegdGG.", ".....sewGGGd.", "....seeGGGGG.", "....seeGdGGg.", "...seeGGGgdG.", "...see.gGGGG.", "..wee.mLGGGG.", "..swe..GGdGG.", "..sew...GGgd.", ".see.....GGG.", ".see.....LGG.", ".see....GGdG.", "see...mGGGGg.", "wee.....GgGG.", "swe....gGdGG.", "wew...GGGGGd.", "sw....dGGGGG.", ".....GGGdGgG."],
+  tr_lianas: [".LllLllLllLllLllLllLllLllLllLll.", "...lLm.lLm...lLm.lLm...lLm...lLm", ".mLl.mLl...mLl.mLl..mLl...mLl...", "...L....lL....lL..lL..lL....lL..", "..lLm...lLm...lLm.lLm.lLm...lLm.", "mLl...mLl.....m.mLl.mLl..mLl....", "..l.....L..........lL.m....lL...", "..m....lLm.........lLm.....lLm..", ".....mLl.........mLl.....mLl....", ".......L...........m........l...", "......lLm...................m...", "......m........................."],
+  tr_bfly: ["PPDii", "P.D.i"],
+  tr_bfly_b: [".PDi.", "..D.."],
+  tr_bfly2: ["ooDyy", "o.D.y"],
+  tr_bfly2_b: [".oDy.", "..D.."],
+  tr_bfly3: ["xxDee", "x.D.e"],
+  tr_bfly3_b: [".xDe.", "..D.."],
+  tr_pond: ["...GGgGGgGGgGG...", ".gGxxsexxxxxpeGG.", "gGeLLLxxxexpypxgG", "GGxLLLxxxxsxexxGG", ".gGxxxxsexxxxxGG.", "...gGGgGGgGGgG..."],
+  tr_frog: [".kkkk.", "kkmmkk", "kmmmmk", "lk.mkl", "..kk..", "......"],
+  tr_frog_b: [".kkkk.", "kkmmkk", "kmmmmk", "lkmmkl", "..kk..", "......"],
+  tr_bridge: ["nn............nn", "n.nnnn....nnnn.n", "n..n..nnnn..n..n", "hH.n..n..n..n.hH", "..hHhHn..nhHhH..", "......hHhH......"],
+  tr_swing: ["...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", "...n..........n...", ".kkkkkkkkkkkkkkkk.", "klmmmmlmmmmlmmmmlk", "klmmmmlmmmmlmmmmlk", ".kkkkkkkkkkkkkkkk."],
+  tr_lily: ["..kkkkk.........kkk..", ".kLLLLLk..kkk..kLpLk.", "kLLLLLLLkkmmmkkLpypLk", ".kLLLLLkkmmmmmkkLLLk.", "..kkkkk..kmmmk..kkk..", "..........kkk........"],
+  tr_net: ["NNNNNNNNNn..n...", "n..n..n.NNNNNNNN", "n..n..n..n..n...", "NNNNNNNN.n..n...", "n..n..n.NNNNNNNN", "nn.nn.nn.nn.nn..", "NNNNNNNNN.n..n..", ".n..n..nNNNNNNNN", ".n..n..n..n..n..", "NNNNNNNN..n..n..", ".n..n..nNNNNNNNN"],
+  tr_flowers: [".....y.....e.....p..", "....yoy...ewe...pwp.", "..v..y..P..e..o..p..", ".vwv.l.PwP.l.owo.l..", "..v..l..P..l..o..l..", ".kkkkkkkkkkkkkkkkkk.", "knnnnnnnnnnnnnnnnnnk", "kNNNNNNNNNNNNNNNNNNk", ".kkkkkkkkkkkkkkkkkk."],
+  tr_crystal: ["................", ".....k..........", "....kuk.........", "...kiuk.........", "..kuiuk..k......", "..kuiukkkCk.....", "..kuiukCwCk..k..", "..kuiukCwCkkkPk.", ".kuuiukCCCkPPPk.", ".kuuikCCCCkPPPk.", ".kkkkkkkkkkkkkk.", "kGGGGGGGGGGGGGGk", "kGGGGGGGGGGGGGGk", ".kkkkkkkkkkkkkk."],
+  tr_crystal_b: ["....Z...........", ".....k..........", "....kuk.Z.......", "...kiuk.........", "..kuiuk..k......", "..kuiukkkCk.Z...", "..kuiukCwCk..k..", "..kuiukCwCkkkPk.", ".kuuiukCCCkPPPk.", ".kuuikCCCCkPPPk.", ".kkkkkkkkkkkkkk.", "kGGGGGGGGGGGGGGk", "kGGGGGGGGGGGGGGk", ".kkkkkkkkkkkkkk."],
+  tr_mudbub: ["..................", "n.......n.......n.", "BB..B...BB..B...BB", "NN......NN......NN"],
+  tr_mudbub_b: ["....n.......n.....", "....BB......BB....", "....NN......NN....", "B.......B.......B."],
+  tr_ring: [".....n........", ".....n........", ".....n........", "....yny.......", "..y.....y.....", ".y.......y....", "y.........y...", "..............", "y.........kkk.", ".........kGGGk", "y........kGssk", ".y.......kGssk", "...y....ykGssk", "....y.y..kGGGk", "..........kkk."],
+  tr_xlights: [".........llllll..........lllll", "l.......l.Z..o.ll......llP..Z.", ".lllllll..Z..o..Zllllll..P..Z.", ".v..Z..e........Z..y..Z.......", ".v..Z..e...........y..Z......."],
+  tr_xlights_b: [".........llllll..........lllll", "l.......l.o..Z.ll......llZ..v.", ".lllllll..o..Z..yllllll..Z..v.", ".Z..e..Z........y..Z..P.......", ".Z..e..Z...........Z..P......."],
+  tr_xpalm: ["....Z.....", "....yy....", "..........", "..........", "..e.Ll..P.", ".LllLlLLl.", ".LlLLllLl.", "...knnk...", "vllkNNkLLy", "...knnk...", "...kNNk...", "...knnk...", "...kNNk...", "..kkkkkk..", ".kwwwwwwk.", ".kvvvvvvk.", ".kvvvvvvk.", "..kkkkkk.."],
+  tr_xgift: ["....kkyYykk....", "...kvvvyvvvk...", "...kvvvyvvvk...", "...kyyyyyyyk...", "..kkvvvyvvvkk..", ".kmkvvvyvvvkmk.", "kLLkvvvyvvvkLLk", ".kLLkkkkkkkLLk.", "..kkLLLLLLLkk..", "....kkkkkkk...."]
+};
+Object.assign(TROP_SPR, TDECO_SPR); Object.assign(SPR, TDECO_SPR);
+/* Plätze je Gehege (linke obere Ecke im 64×44-Bild). Wasserfall: [Bild, Seite, Höhe, Versatz nach außen] */
+const TDECO_POS = {"redpanda": {"fall": ["tr_fall", "L", -5, 0], "tr_lianas": [30, 1], "tr_orchid": [2, 27], "tr_pond": [38, 33], "special": ["tr_bridge", [39, 12]], "tr_xpalm": [52, 24], "tr_xgift": [16, 34]}, "panda": {"fall": ["tr_fall", "R", 0, 0], "tr_lianas": [34, 1], "tr_orchid": [2, 22], "tr_pond": [44, 34], "special": ["tr_swing", [24, 3]], "tr_xpalm": [2, 8], "tr_xgift": [30, 33]}, "croc": {"fall": ["tr_fallr", "L", -3, 0], "tr_lianas": [22, 1], "tr_orchid": [54, 26], "special": ["tr_lily", [22, 14]], "tr_xpalm": [2, 22], "tr_xgift": [40, 33]}, "orangutan": {"fall": ["tr_fall", "L", -7, -4], "tr_lianas": [12, 1], "tr_orchid": [53, 26], "tr_pond": [2, 34], "special": ["tr_net", [36, 14]], "tr_xpalm": [14, 22], "tr_xgift": [42, 33]}, "chameleon": {"fall": ["tr_fall", "L", -3, 0], "tr_lianas": [33, 1], "tr_orchid": [52, 26], "tr_pond": [6, 33], "special": ["tr_flowers", [26, 30]], "tr_xpalm": [50, 2], "tr_xgift": [44, 33]}, "snake": {"fall": ["tr_fall", "R", -2, 0], "tr_lianas": [0, 1], "tr_orchid": [42, 27], "special": ["tr_crystal", [2, 22]], "tr_xpalm": [52, 24], "tr_xgift": [16, 33]}, "tapir": {"fall": ["tr_fallr", "R", 1, 0], "tr_lianas": [24, 1], "tr_orchid": [2, 24], "special": ["tr_mudbub", [32, 21]], "tr_xpalm": [4, 8], "tr_xgift": [50, 32]}, "parrot": {"fall": ["tr_fall", "L", -6, 0], "tr_lianas": [26, 1], "tr_orchid": [54, 26], "tr_pond": [40, 34], "special": ["tr_ring", [42, 16]], "tr_xpalm": [26, 26], "tr_xgift": [4, 33]}};
+/* Angebot: feste Ausstattung (wird mit mehr gebauten Tropenhaus-Gehegen freigeschaltet), Spezialstück je Tier, Weihnachten */
+const TDECO = [
+  { id: "orchid", name: "Orchidee", en: "orchid", price: 100, need: 1, icon: "tr_orchid" },
+  { id: "lianas", name: "Lianen", en: "lianas", price: 100, need: 1, icon: "tr_lianas" },
+  { id: "bfly", name: "Schmetterlinge", en: "butterflies", price: 120, need: 2, icon: "tr_bfly" },
+  { id: "pond", name: "Teich mit Frosch", en: "pond with a frog", price: 150, need: 2, icon: "tr_pond", where: "tr_pond" },
+  { id: "fall", name: "Wasserfall", en: "waterfall", price: 200, need: 3, icon: "tr_fall" },
+  { id: "fireflies", name: "Glühwürmchen", en: "fireflies", price: 150, need: 5, icon: "tr_xlights" },
+  { id: "special", price: 250, need: 1 },
+  { id: "xpalm", name: "Weihnachtspalme", en: "Christmas palm", price: 80, season: "xmas", icon: "tr_xpalm" },
+  { id: "xgift", name: "Geschenk im Bananenblatt", en: "present in a banana leaf", price: 80, season: "xmas", icon: "tr_xgift" },
+  { id: "xlights", name: "Lichterkette in den Lianen", en: "fairy lights", price: 80, season: "xmas", icon: "tr_xlights" }
+];
+const TDECO_SPECIAL = {
+  redpanda: { name: "Hängebrücke", en: "rope bridge", fun: "läuft über die Brücke" },
+  panda: { name: "Bambus-Schaukel", en: "bamboo swing", fun: "schaukelt" },
+  croc: { name: "Seerosen mit Frosch", en: "water lilies with a frog", fun: "hat einen frechen Frosch zu Besuch" },
+  orangutan: { name: "Kletternetz", en: "climbing net", fun: "klettert im Netz" },
+  chameleon: { name: "Blumenkasten in allen Farben", en: "colourful flower box", fun: "hat bunte Blumen" },
+  snake: { name: "Leuchtkristalle", en: "glowing crystals", fun: "hat funkelnde Kristalle" },
+  tapir: { name: "Schlamm-Sprudel", en: "mud bubbles", fun: "hat einen blubbernden Schlammteich" },
+  parrot: { name: "Sitzring mit Spiegel", en: "perch ring with a mirror", fun: "plappert gelernte Wörter nach" }
+};
+/* zusätzliche Runde, wenn das Spezialstück steht (beginnt und endet dort, wo die normale Runde beginnt) */
+const TDECO_ROUTE = {
+  redpanda: [
+    { f: "redpanda_w", a: [14, 22], b: [22, 22], t: 1.2, flip: true },
+    { f: "redpanda_climb", a: [24, 20], b: [24, -2], t: 2.0 },
+    { f: "redpanda_w", a: [22, 5], b: [33, 5], t: 1.0, flip: true },
+    { f: "redpanda_w", a: [33, 5], b: [44, 3], t: 1.8, flip: true },                 // über die Hängebrücke
+    { f: "redpanda_climb", a: [50, 4], b: [50, 20], t: 1.6 },
+    { f: "redpanda_w", a: [44, 22], b: [14, 22], t: 2.4 }
+  ],
+  panda: [
+    { f: "panda_walk", a: [14, 24], b: [22, 24], t: 1.2, flip: true },
+    { f: "panda_ball", a: [24, 24], b: [25, 0], t: 0.6, rot: [0, 360] },              // hopp, auf die Schaukel
+    { f: "panda", a: [25, -1], t: 0.8, rot: [-6, 6] }, { f: "panda", a: [25, -1], t: 0.8, rot: [6, -6] },
+    { f: "panda", a: [25, -1], t: 0.8, rot: [-6, 6] }, { f: "panda", a: [25, -1], t: 0.8, rot: [6, -6] },
+    { f: "panda_ball", a: [26, 0], b: [17, 24], t: 0.6, rot: [0, -360] },
+    { f: "panda_walk", a: [16, 24], b: [15, 24], t: 0.3 },
+    { f: "panda", a: [16, 20], t: 0.5 }
+  ],
+  orangutan: [
+    { f: "orangutan_hang", a: [36, 13], b: [40, 15], t: 1.4 },                        // klettert im Netz
+    { f: "orangutan_hang", a: [40, 15], b: [44, 13], t: 1.2 },
+    { f: "orangutan_hang", a: [44, 13], b: [36, 12], t: 1.4 },
+    { f: "orangutan", a: [35, 12], t: 0.5 }
+  ]
+};
 SPR.tr_none = ["."];
 const TROP_BG = {"redpanda": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEy0lEQVR4Xr1ZzWscNxR/8W5T1nW8yn65EOqsSw8LTiA+JKce9pAWSg9uwRR6CPjSS/+GHvtXND0YcjUpvoZSlpKTS7FxbVhIqSduA93PaB2zS40NRX6zbzQaSaMZj/O7rFajefq9p/ee9DTXvv3lc8gIvHvCanMZCXPFjOvAKXj3xPSKI/vh0QglWES5I49DP/15AgDPHhbkN7WdX+3lACYuI80yrz9bFPOQwu6zR0f6K/DC6zxttaulomxp7FSMkVWnPNdlZPorgFj64c8liW/vov1gE399ZNfZo7nSydxeqwLANQzipR+9582b7p4XBasI9+N94YpvAV/unm6vVaulou9CVfZedNZybd6RSix7HGAHqxRchoXcYTjSZKHm/UXI5wDg7m2GjSg4H3M+pn7en9htb3oqk+b9SW7mnajViA81ZIRiIPxkSh0bZ+fyU8Zm4wzqBEWxQffY+JrCZ4pgBdTlI8Zn5wp7E5RlIbi7og0GPoECZIyNJ21v/w1A0HABqxTqH5VpZbx24GA2uzrAziccA/kc5HPrjxr1OzeChht4f7L7fIASIJ9DCZDPee2xrAzCFKxqv46Psp5CgWBLl70l7PShANClFK89FqQBmiu3miu3aDx2KjqYYlrt1/FR1lMo4HiGIfD+JJrykCgAtHZetXZeyQrTo1grpIBQgE5XCJcYiOZNDBsttI9kYy9vDZe3hqbX7XxEGi0tFmE7OC+sP2oIE56dU8PRMETUdxuzSgSZN6sUtK5l4oOnd/M+kASsUrj3cUEE8QWi1OsNdd9QTH6wWoKExxD0fCcFyrV5Syr8+nAGDv8DgM/eNVczhyF77O316b+gnhbVUlGjwMYTcYSuN2apcclELkOmDmBkj7kS543yIYG94UijgGMMkMsqnBxhN7xsMjsfJxfSggLuYLW0vDWUCaF///Oaj9Y/xHc1Hj+FbOwUSKxA7MlZQZS60nNJ/xQKRPcBJQZkTolKFplrumAt1+YxBtj7QTDIfEL7AK5m8/5iun3AhHTUEYPuMcXAF5/4xFQFCIPucTZH3ykOVkui7uHjrOqHKNSKzO6RKdRjbPbq2Os3MkvevWTAyaBkEJuFLHwAdDdzfj0AQeMqQMfBQfcY7WIq6u18Qmk06aVAtkiU3wghBXwR8uVWFoh1EheYjOtfbD3Y7P107zoKwuqp3pilhssEVwctH7zYcoqBFPdNsSjX5imhyW0t7DEQf73O+Snnp/6l0kWRHssvFhS4uFWlS26tzb/1K6CFUuZeKRx3m+baB3oFlBpULq9cqsT0yOdwnX//9V9ZSJJ7oQugz3E+Jufz9oUaqdm7RBF6Jq2z7KgJ9gEZtP9Hy9mkcEzw3v6b+p0bSc3kBzFjQTnb+u0Ib7Wo8RaAZgruNaRLAKTBKoXdwx5dtxFhfyN74XWgbvzAoS1iHCsbx2G481gspSzj01Z77uGK662E1gccHcNxWGoER4nixl+KlLv1m394r5N2zn2/8k33tpbQ49rLk+92xKeTVJIJ4vXpH/8okS1kBTodvrDAUP7j2kvtRMOjkbgdTIhqqaj/xIRQCmX5q2gsOh1OYxYWmPxXi1j28uzU7g3FB3PjUUIRiqNNsHxzxxXodHisGlrDIeTZFSb/Ax1UCqIX0oykAAAAAElFTkSuQmCC", "panda": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEMklEQVR4XtWZP08bMRTATRMh5QrEJCQgVU0TtYoyUAkGWOiQAXXpVCnqVomlS79BpY79FKUDHwDRHVVVhrLQgaplQFCVgwpB/pA6gBIJtVLl+OL4fLbv5XKp6E8IfMZ+fs9+z37nG3n58QkKCVK9wumxkIRBuQVt2IVUr3RdgNo3jptMgkEUnChr+vhDGyG0uRwTeyorn32NINSGtNTLHN3M0HG4wfDRvS2dFTiwKxvlvVQiLs40q5QmI6xKcaxBZDorwMi9/Z4T9K11yovr7K9DeJU1PlYwmdulFEJohAVx7p39qTgJ97wBIaRFXQhbgeU8/XK9XUqlEnHHhVL4NpNVXMigaARPxfBUjJXF+rDKGFsYW4PIZ9QaTZcL9QKAXPceujZQbloZuWOgx+8//0eZx8Dieu393ChCyN6j3pktUO8Mtzz3KEnq7bBkshhASDzIohEUjaw8L2Rnx4dRpm4Zinw3QgzcYLch9UvdfkUNCOVIHyqGDdc5B/5BDOjiKlhsuGKAZ1cIIScGOvRVJqTVV3sun9RpGtZvXw49yBKZXgpU/nzsCgYPeMqV8HEwtpR9k+kJiHf5juuFeb76IPNCB+hAJ0xMmPw4r16Uqxd+rbTwcRVT2Xn3kGNARNyzIfWQNkqZhLTu52fOu3ZCxpVzISXZgsUiT0L0Vx3ZgoVnFP9U9sXY4tqzYxQ4riIXYi4rimOI9YZlFVHufcC+SpR95Rjwqs7w1hPSgufDAfLnZHpCp4yI652YkBYbCYJZe2nzYfkzRCxHp70kma4APwcgY+h8TIIPz7ZdttmHgmQYNYCeA9uu90Yl8MXxhs3wgF6r4KlY9kGSL5HuOBM5r14A3cAXw2moMECpHKm3RTfgZYgl7AVVss18Qkv/NUSz4iRW+qvOlZWNJZRtDDopNz0dsgG6zYvU22wiIRoDKU28UrY8PTvdstaAQmQXMkyM5EXB8O7U+Xwun5ezq6XWilK+12OhQexFclNxjzLsV/xA4Cru7x/u7x965fMGotLe9Q9ugLRW4hkCOU/gmJ0Wmk6L0AspD/0mOVvW2tKZ2k8YwDDQroDX24oLGfYzuPa+KkK0L6//NL3Q8IVTaszod9a9QBTVUSzd9X8jCzjf0Uhx/k5558TevVRm9iIDJks+MaCbY0N6bO+1srPj5Z0TpiV9VL0Vccwx6kvAXcicHtu79B6K/R42jgEYh/Zxzrn/6Wrv60LB4Ao7LnRgV1BW8YEDmP1LDElpkY3y3tjyvH8Qm1Oum0AviONrPySFHmYnv9m/+q0cezP/onpPadtq+ujq9Q5CASVzqGLdB+deKFxEAyoVMj2NmfzV9JFyoMZxU7wdBJJKxGuNpnYXEi9MEXJ9FfWlUiG8zfQ0Fh+V+GovfpPl5VqDfjDXGiAJZa11GC7o2QpUKsTXDIY0cQxxdEmTv6+Q1jHrLt14AAAAAElFTkSuQmCC", "croc": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAADIElEQVR4Xt2Zv2sUQRTHJyoS8cJtluxeEYh3jV0KmwPbIGmEVIeFjSDY5A+wstReW2MKm1SHqGUQuS5wTURBRAUvEcHdO9c9chBLmXub2XezP2Z2ZvbO80Mgk8nMm++beW93dmZh++1NYojQH1luxZAxWc7JNjwj9EdZXSTVB8dDsJBjSp4L0HTzzSkhZP/GJdwztfLW+/OEnMq0zLZ5cX+NjsMclh892TJagS8970Xnk2NX8UxDJTcZpirxWDo2oxUAGk+/NpDe/rjcbMPvCHOVfTaWms1uyyGELEASN571trbvyEceJhyENB5WrELd1XoxDvba3Zbj2NVoBRzrcqHhMUWlA2q9OPrBsPBTyDhLtrtku8pmZ+/ASeCfBD52oJA/cRI/+dhTngbTiJU0z4aMHfjRo7k4d5QbQqt1a7We+XTK/68kdAW4VzobUn9N8i3o2ydk7MD4lU63EoCaXXBbra8O1AG2u8IwQZLKZKRLmioEdcBeq5LuxH4Bz6WMMkkMmoLIt9yKIImN5FlJwGZ2YjOXRHPOyogZTLwXKglN/4UI9kL/VPxkickLobLnzwiCHFDGePRnzWbme0CTqa0efYzS98DcUu5mbgrMvQNxEv/6GcCEbf3xXy/SbzxWmBVYAK9qMRIVO7B7dwNOCl4Fnd2rG4SQ559fQiEf+ALkPguTSDbDYAGsDIWDvTa0FIQQuJRP8qMWSPYVOqnAhAPWigWnHYejDtj6tvhOwSjAHZyoqWdKsCpc+R8lsUG44OGWgkuGcBDKH3Ilw9LkCoSDEH64ueAquZyRV8+FZaf9PT4bbbb712+3NBchP+MLCRUCZ6PiD5pCMInYE1O6syJNdzeaeshsSjQmy6auA2VoLUSUxJY17cs5TZjg+IpJ0+KUYXdfJh+jMyHOgUf3H3MK1uvLH3q/i1ZWHl67519JdWbHPRo9OCRE0TJjvb7MytEdmVmwA54X1mrRAfWOe5Q6UHA8VPgqdOxq3rEKd2CKb0WFeF78Mq7VLPxnKkL1eHRW7gf0wjwzBzij0DqLnDt3WAHPC4VuAKknzXh0TslfeLWqkz9KWIQAAAAASUVORK5CYII=", "orangutan": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEz0lEQVR4XsVZv08cRxR+NsSCy5pb7rijICaHZSlIYCGkJFKUIqfIcuPCioXS0KRJJPsPoEApIxf8B0AKN3ToJAo3VhQTicgRjQnB0kVG9tqJJd+vZQ9jQLYcRbNvb26YmZ2Z3dvDnxAss7PvfW/evDdv35659es1SAhe9cDOWwkJM8VZ04kteNWDsEcM2bvPmyhBIcocvTj16i9HAHDvSj/7pHTw2+0egCOTmeEyz90bJXqowebaxZmBBx47ldJ6OZdJsyuNg9xiJDXI6upEZuABxNjS7hjDt+Zff76KfwMkN1ijuuLJ3JzJAcAZDOKxn52N4iBx61C/VyfbyQT2ENly5vODre8dEkV2ykRFGL7ZerM5k8tl0sEWytkfBtJ99sgM4ZSJPm6QTo7KHqmHsUfbqN5sfiCbH1DYWXOb8iy0tdGA3h78KUyex4utjQY1pkvwXgKrt+G+brivnfKhQq/EAKd8SEgDFKdHitMjlCsOds8GrV7WPxQnghiBRAFg/eELbqULk+ednVcxll/c97g3GtV9boEUeqUbT+aBcIr0lrg71ftV3PeN6j7LnvjWQK8I3gO4VFRWsG0E0Zxubi0VUGc5rV65AeyR7i9Ve6NTiUuffqGgdfvgT/MUHGZDYTxFA0xcssK4PO0SD/hH+oncT2dPrLl3P+mb+uPl7XFCkcLzDumOnLem5q0pAJjbfbDwkcpOgmP/d6vkQ8vbYdBiSfU2v7uocij4BtDqSoprfx//q5TBkuAIkWOOMZWzn1ouwSzAyn21XgQxIDOahs0T9cLpgLWWO9Qn1lwtB6zeJWn0vYA90aX5XgQWs7wBbHo2FJQ4/OjCWCGgdY1YtuQyad4ANj9yghIHhr4cs7C2ch9vKcqtmttMYAtRHnPeA5GTelAMeoRJDLSD2AQcM44W5bGYeioealKW0nwVo8w29YCoT0pLPKFFZPMDbHTRqAursdVvHfpzQArbTokJXjqIR0HhUrbn7AfonHf/vaWDJjWIIgYA/GKOnAMdIywicV29+hFWb/PWlFc/ooNqciaI3FYJw2Lq6UJJ0xRaKFlhURsbpjGgRaO6P3cDlkp5UhTd4HtHaJs43jkSMwDxw9dV204JrrC6QT1aGo0Eji4Jd+CL4Zt7FuyFSt021qeKAZNSwmROh1A3JlRbSCwlxFfbSO0d9vHt7bqJYfZQv/psiRYDkehm8wOcbvbx37/q+/K340fXM5wZE2vuo+sZWkpo82z8NFq4lGX7XwiWImUvNTvSWig2anwDvLrpMaRtsGkhtXZ99R/J+0A3gK5QlzQxUJy5EJQSCcDvPRY/G8ULaffO3GMc1A6MFsRqcJ08e6ifFnDig35yDF581c7pKAu1sgSfKzg4O69oQ5K2dPwEEvS6xWRCartWCsK7WN6iRkO97RiwbQvgjWaFlVA0BrWpUMxgWviEGQMeOxUokA8c8RDWNusG0FGl9bJ1ZTq5ID5FcCm1HcTpO084GpcLg385fMGlHbR+mv6++rHUouX8s4MfHwLohVCEqmvNCL6RJQvWgErFGx62Uf5y/plUkfu8GeOtMJdJh35iEhum7FdRLSoVj84ZHrbZf6XQsme10+uaSz6Yh5YSnFCcHQbFN3f0QKXiac1ASDvNrHaOyf9ZHaHk8qSz0wAAAABJRU5ErkJggg==", "chameleon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEmUlEQVR4Xs1ZzWtTQRDfWj8qbegz5iW5GFsCOYiCIngJWCnixaOl1+LBVvwbPHrxT7B68V7Eg16KlFbopSCCVtBoIdZLkmp8pRULUpDNvE4m+zkvfYK/Q5u87Jv5zezs7MzuwL2lmyIlRK3dID+SkjAujnAHHiBq7dpeYbJvb26DBIcoPo7C0BuvfgshFq+fpG8aH06/GxTiN2ekXebxxZLUgwbztesj4xn4XG8+W/4YZkepp+Gh4oy0HlJdh5EZzwBgfP7LOOG71fl8ZQH+x0jv4Rbq6k/m2lQohBiARTz+pP7i4gl+5AW5jAzi7zv8V/goV4obtYZ7/O360bWpMMyOxiEUBsPuFyIisFwpns4Op8g+yGXAIwAv+244tLd7QsiBoCh/jBryA1+BEcgVXZDIF8ABkSyNohl9I8hl6us79XUZe9TrfFD2QvAMoPEjFRMHJAKwBwmKDf0ZI0RvFtIBcoOcdZbLFWmNHlRBLqMHBrIXQtz8tPeyoy+eVS0f6JFmhCuElOkGrgo2ag3Kfn4pDwOMYR0UY7rVlb3ViSH8CqsL5hn+AnsINrTEOEvSAOOWrk/3j/Yv96KcX8pXHh1DG5CNgurK3odbocIGjZEfDtjD5KANRqfILNTZ0mUpQUGnuxuypuhHubOTrfm5/OxkC+Xo46sre94NRFEdNTo2WBaenAGsrijAJaAPIpWzdil7HSBtdWLI8BuBouvy1aJDtTQgW+qWQDatXmAQu+Flr8O27UDke/YBvj7Fbbo9sHC9juADilmrAXSRYSDxodgTpx1SL6SCMDtqLSVwaa5ODPVhAAW+nqhkcAdzTf4ccmuhmf3SqujmlkRgLlwFfJf5i7k4u/fmx0Rwhz6fK81gspzukPAYEDXi7P50cFOIxEtQWbgcrjP7pY4ubv6QBhj3AQAk4NnJVnWly8ZY59higEMapwhme2au5N5PKKQBch9Y6+kbddClrKxFDkWEEk5K86Xv5V7414Axn3DAyfr6JsX3PcBqQH9+tVXX/w49BnBIu/16yG6zD7hCCLmm5VeQ8+a1LPk5pSGFjUOPATbvKn6New5S33IOQrBxwxeZPRfANreuGbABGFCXoHSjbbaeE5oVIcTYeUP/yUQyA+gOAKSxz4SvemBs1Bpw7EOTL+25oF/p2wa/AfQQTq/GgB90sbZazd3dB0VPz+WG/1wo+r7jqCI5jb8OpdhmtnsKlhe++RsaGiQGHto5D238aXd/eOjSrk2dYRngSO164w9PhDCcUBwGeN6hnKKyDHDAEQkP7x6pzf1JWhcYEeQys5MtkKbHs7oG8BTReIzlhnLCnAp7PIOZPmfuqGIDgiC+nMM86C4KjN2tY633AfRguVIsV9STFSTcvWJKpCNdrkagB5XTSwDeffnT6H+O7kZ29rl6q3Nh7NT7+k/FAO/DkQeX7rTOGs1+nP+6e/+tEH4hCKu6gxHxHVm6oAY0m1GhEID8x/mvRkXtzW336aARYXZ0q71tDSGlUaa3ol40mxGOKRQC+tUIL3uqHT9vteWFudUARSiMtsFx5w4z0GxGXjMAxhMGql1h8hfOx6mD+g3VkgAAAABJRU5ErkJggg==", "snake": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEMElEQVR4Xs2ZQWsTQRSApyqCutI0bJqm0DS59FJ7EMRj7UFE9FAJsQQ8KII95NKbIIgnf4AieGjFW6WUUgwYkCLS0kspBaH2UKrQNJYmaZaY0KW9yualk9nZ2ZmX3UX6UehmM3nz3rz39r2Z7cp+v08Con5ohnq1gIRhOYcdeEr90HT7CVL7WrEBEiSi8FyAoXe+nRBClm5fYn8pvDmxeZ6QE8xId5kXl+LWPNRg/OzOkS0P/CpUFpe3I+FudqXhJrcYQd1k5/Ijs+UBIDn9O8noW21e31yA/y2Cu1mlc3mTuZ6OEEK6IImTHwoPs4/lkafp8fL2GiFE0/vlI/8Dy58W1tORSLi75YFI6IpyVtMongXVbeFQa3T8FAoQTW/msj9sOaDpcdMomsaBMk5M46Ajb0zt5EHPt0PtsmMaRX/KW9g8ABI1vV+pnHKAaRzAQhBiaV/YOipsHcG1f6VZ2gbQ+QKBrgJoTwiZHR3lbAAjlfNO7eThDxTjftI2QLmoSoQxDUrnUhlN78+lMtQV1NXyeZ3e4wLEMgBT0pXr1FwbQUznUplcKkON5z7Kod4Dy4URaCVxs6RbrYQbq/vDhAyT/fb3pXJp4kZNMb+DTlOfeg98OL44Z4kcssm1DKDdlZCm9jyxvtj8hnWzIzMgWjBPOYB1nfMjYIVQON5ugTjmN8LyZVYOcAJBrOlxn3UAIt9WB1hOpZulcinWF+P0KJVLcsOU+C8C0My6GgATPL0b//jVssFNIWEIQUEkhAwan7kf7ukPlLbhafdCEkBFZ6jAfaori//VRVKtNVw9AFBV7iW2hA9sua7I9RauAhJsM4cpc56TUr4KcrAGYPCjh2csA+R1wANcu4Kp4p5R1AFvcO2KPPxO65ptb4C3OcgQwuDMk9PybOujMCkH+DLAQ9YGnie+DAhcGyHyZfJlQFCs7g8LW0agvL0mSQllIVPvj+XQ3lPYhLJ6wzW0LWyHIs8HmwecHSJmfyyHSnCKknSy9CvlntPmAWdMC08ThKzlv+Aj6l2uODudpesN3a6wZVQ+jmQhRHd0iWtXp3by7ImIk81NA2nAyu4xIeTR5PvZ6SystFN1/D7J1QB2Pzq+OMfZ0Onm0A2hos1sUZ9eLi/8GUsPuD6FuP0oe5qgPPbyiTJsgLH0gGxDg9mPeuNW8vLK7jHkgH9kOcABBcWteE2+eILXZhI/VEUHBiDrblDpgaSVA6FQYC/nkBEMeOimAKpw+xUT0uJgQXrVaS1993UmeiEkQmvbOfDq+RtO0Eii52fhb6c3tdfXnx0OCnWa6d0zX/4gxKNkykiih1633pEFC2tApVKPRkMgf6Z3TzhRrdiQnA66EQl3y14xcRtl9q2okkqlTsdEoyH2oxCl9uzs9Lpas16Yu+YAJxRGuyE5oAcPVCp1pRmA8ISBnZ3T5B+f40LduMmUxQAAAABJRU5ErkJggg==", "tapir": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEZUlEQVR4XtVZzU4TURQ+0MZYBHop/TFBsexIxCgbVy5mYdywMCbEN3DjM7j0KcSFD0B8AGJMFy4MG4zSpARjCmJCW6nDTwpBIObOmZ65M3P/2k4XfmmgM71z7vede+65954ZeflxCRKC2zxhxfGEjNli1LZhF27zRPWIJfv27iFa0JiyRxqbPvlwCgBrjzPik9Kbz7+mAE5tWqptXlub5f2QYPve4y39EdiuN95XaoVcVvQ03ow4I6mbYl+D2PRHADH35vucwLflfX+4iv99JHezRX31Z3N9uQAAIziJ597WPzlTlpE3XZw8aB5ZNpZicAvPvpyvLxcKuawfQgV2w57QgOwBErCAaLUPe85CRrhuB4D7WNNyujipb2CPfgTUa5yiHOkUy09AOqUfpYPmUU/DqBFsK4CTTqfwU17gFCGdqtc6ITHpVH3zuL55zLWlU6JC8nd/jtcIVgvo0gXg7DlpAGdxxlmcIWZ409fgsQeA8vxYXAP5uyfHRyAVH0qjAYiN52wkCgCVjV8Ro+WFCaRL7EUN5Xl+GQFOEsYkP+lbSsVzAdElPexLpEgaIvCd7Tmem3I7yExKHWFD3b4lF+At6XwrgZD6MiCKYYOBHoM9uf6AUSQOBRdAuysEOo/lM+5vrgovabLGqWucnTjiUcQncW422AIRkD2hPD+Gn6WtMwC4/3mf7iTI0nU7OENEsHxoixkw9PbFikmsxdLW2Z6+hRp3K1eaX6uObNKHXUnAzaxZADpAZcUGImnGrmvl8eFFVB0/xcfjnlDIZc0CEqGu5x04tSvPdc9QdtUZ1SwdQ9kLEZABY9ct2YfivvuUPuQArLcSetAayfIZDDliLz44e+smfQwWPaByvQZzCNmARlkfb7t7+zbWegKfKJF14P+Cch1IBK4bZBUj4tFl83gPIRRfYjSoOqMYu0jCZh6LASZSp3wqhVwA7cnCmQFXGVunkgaSYVQSd7mevXIh0+zJqk9zngz8awB2L6YRm6hAGKkjegihniAunyIV01YidMDSrMGEYQlQLZ8oRhqiIrDuojIiwvZMnCyMxwYb6ojhCjAWVwb3yxAFsHzm8uqvhqK9mzWwEyBUKCJQnTZwBz7ITrabZfxaDl6KBaLK6k+7LBSuUMDFpahBedronkjjsMktAXs6oy9MwMWlOGjO8m2LOaCt9sRPgHRH43tVeola80pjvCCCh/LN40ixDGFIo/pqTzyZGNOLCvHpHu261iExIgwCIhWHPgoQlpX0+IQW+2L5zINHvEoSj0xfAGPjAOdK/6hhPDEnkmooIOmLR1hYB7brjT7Yi6lGk44SBGUheveV2FYigYxpgfh4BgKy735ELNwrT32r/+n15vjrxRfNO1IyK8Wdk1cbAH1aJnBi3Qv/HVmyEAU0Gm6pxND+SnFH2lF791BaHdSjkMvqyiqRg7L4VtSIRsOlNqUSEy+lMLIXe6fvrTZ/Ya7cSkSMYmsVNO/ccQQaDdcoAyGtMIi9R5j8A8WiaSANqy9PAAAAAElFTkSuQmCC", "parrot": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAsCAIAAABaPSmoAAAEOElEQVR4XtVZS09TQRQeHiqttb193ZoQsYhREjSGhW7cdGHcsBAJcePGjRvdm5i41PgfwAU/gBhYuCGGdCGJYYPxkdRotKAktkCZYtMiKzM9t9NhXnfu7QXxC4EynXvO982cmXNmbteDxTEUEHC5ZtmRgIyZotu0Ywu4XFM9Ysi+slYFCxpT5uiFrjdfNxBCCzdC7JPSxjvvexBqmPRU2zy+MED8UMHm3sWezgx8KZZe5gvpRIwdaWjkBiOoRtZXJzadGQAMTn0dZPhuND9fm4W/DoJr3KC+/NlcnkwjhLpgEQ++KL7JxTGuW1ZYH39WioQZ3iQh5xtJO4oQ2irv+LZw+93e8mQ6nYg5IZS2TpKgtMJJOwrWVejpPsayt1IhjOteeWyVdzph3w6HSpXfhVxNc47xZoOdNL14f9CPqXwb9TGogEDGtVjYN6X6MZULyJ5PQqyz8K0K47r0WbadkO7tgZ/spVPwoVioc2JEKGZgsyEuU9f1rSJqWWH9s8VCnZBGKDfanxvtpyyhUa9Bl4nFSXDZoFpE9XM1F4mDHdofiCKE8ivr+ZV11gv9SgUiQJXS/e2VSTs6dOG0SgNhf72tAVD8+FvFT/MVgCSyZko32tdNkgCsY2nMJO3oeHl7bik+XtvmGFOiTtioJXEgAmh1pQeEuMiMpAKzvAbaRPbZ4TANdJF6dliXW4mAxEAMLe+rF6RQLURD9hpYqVB22Pl+ZL7y6mLflbe/qvfOuQxos3rfVwshJE/yI/MVl9lp4dOthNgzaUf1+YEbgrHPuz9FKwKgmOUFSD1JaY3MV6TtIjib3EJS1UWibDFW04kYL+AQwI23anLEdjFWJbXQfwfPR0oWnZRunrIkm1U4px0J6KR087R3sRsg55QIMMwDRxNEAMkDXqAq2g4aUr/KXQjCTpq8Wo27KsYmeUO6BeurQCkZpQBpb0OI5AyTRtOpclyk6GgRHzRcD+iSTHykYLLLBTwDh7++lQLouckTXE+PvqHiIxcgPTf9Q2j4yAWQM8eS5OTBQVUOeCoTTED5iMWLMoTEc5MIVTngqUwwBPBhl3V+9ofRLsSV7xjXpxbt/ucn0NUk9f3we50jzR0+n90dMhkRT8hNnjESwDGDBLf++A/rDE/wdwLQDcTP7PaRmwjZWV5EKwlKTnZSSDKx69XDownlSxoOIH4cNUT2rudMQ0jWgPRaziusVAgGAn6L8WOSpEzgzIBlRRDaM3nAEDTwDmJBN6tM521i+xWTIbNDgMkuTN99BVxKBAJPk9ZexLGZb5z7y9n4hyJ/B+jaGHk6er98Vqpk2l6tPVlByN0IhdJdq4fzjixYsAJKJZzJWGB/2l6VOqqsVb2eChEil0K6axXuoMy+FXVFqYRpn0zGYv+VwpU9651+3qiQF+bKNcAZhd4qaN65wwyUSthVBkB6w8B655j8BcBWRNvStiPQAAAAAElFTkSuQmCC"};
 const TROP_IMG = {};
@@ -5148,6 +5260,7 @@ const KeeperTour = {
   quiet() { return !App.A || App.view !== "zoo" || App.world === "tropen" || document.hidden || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); },
   visit(g) {
     if (g !== this.gen) return;
+    document.querySelectorAll(".ktour").forEach(e => e.remove());   // v1.75: nie mehr als ein Mio gleichzeitig
     if (this.quiet()) return this.next(g, 2500);
     const A = App.A, ids = KEEPER_ORDER.filter(id => A.unlocked.includes(id) && App.keeper(id));
     if (!ids.length) return this.next(g, 4000);
@@ -5156,33 +5269,35 @@ const KeeperTour = {
     this.round = true;
     const id = ids[this.idx], sc = document.querySelector('.zoo-grid [data-scene="' + id + '"]');
     if (!sc) return this.next(g, 400);
+    const vid = this.vid = (this.vid || 0) + 1, timers = [];
     const a = App.animal(id), feed = this.mode === "feed", base = feed ? "mio_cart" : "mio_broom";
     const w = document.createElement("div"); w.className = "ktour walking"; w.dataset.ktour = id;
     ["_a", "_b"].forEach((suf, k) => { const c = Pix.icon(base + suf); c.className = "px-frame " + (k ? "alt-b" : "alt-a"); w.appendChild(c); });
-    w.style.width = (100 * Pix.size(base + "_a").w / 64) + "%"; w.style.top = (100 * 31 / 44) + "%"; w.style.left = "-40%";
+    // v1.75: Mio geht auf dem Besucherweg ganz vorne – also hinter dem Rücken der Besucher, die am Zaun stehen
+    w.style.width = (100 * Pix.size(base + "_a").w / 64) + "%"; w.style.top = (100 * (44 - Pix.size(base + "_a").h) / 44) + "%"; w.style.left = "-40%";
     sc.appendChild(w);
-    const alive = () => g === this.gen && w.isConnected, stopAt = 16;
+    const alive = () => g === this.gen && vid === this.vid && w.isConnected, stopAt = 16;
+    let done = false;
+    // Besuch genau einmal beenden – erst dann geht es zum nächsten Gehege (vorher konnten sich Runden verdoppeln)
+    const finish = wait => { if (done) return; done = true; timers.forEach(clearTimeout); w.remove(); if (g === this.gen && vid === this.vid) this.next(g, wait); };
+    const at = (ms, fn) => timers.push(setTimeout(() => { if (!alive()) return finish(300); fn(); }, ms));
     requestAnimationFrame(() => requestAnimationFrame(() => { w.style.left = stopAt + "%"; }));
-    setTimeout(() => {
-      if (!alive()) return this.next(g, 300);
+    at(1900, () => {
       w.classList.remove("walking");
       if (feed) {
         const fallback = [App.headSpot(id, a.pos)].concat(App.hasFriend(id) ? [App.headSpot(id, FRIENDS[id].pos)] : []);
         const live = this.liveSpots(sc, id), spots = fallback.map((f, i) => live[i] || f);   // dorthin werfen, wo die Tiere gerade wirklich sind
-        spots.forEach((spot, i) => setTimeout(() => { if (alive()) this.toss(sc, a.food, stopAt + 30, 74, spot); }, i * 500));
+        spots.forEach((spot, i) => timers.push(setTimeout(() => { if (alive()) this.toss(sc, a.food, stopAt + 30, 82, spot); }, i * 500)));
       } else {
         w.classList.add("sweeping");
-        for (let i = 0; i < 5; i++) setTimeout(() => { if (!alive()) return;
+        for (let i = 0; i < 5; i++) timers.push(setTimeout(() => { if (!alive()) return;
           const sp = document.createElement("span"); sp.className = "ktour-spark"; sp.textContent = "✨";
           sp.style.left = (stopAt + 26 + Math.random() * 40) + "%"; sp.style.top = (70 + Math.random() * 20) + "%"; sc.appendChild(sp);
-          sp.addEventListener("animationend", () => sp.remove()); }, i * 300);
+          sp.addEventListener("animationend", () => sp.remove()); }, i * 300));
       }
-    }, 1900);
-    setTimeout(() => {
-      if (!alive()) return this.next(g, 300);
-      w.classList.remove("sweeping"); w.classList.add("walking", "leave"); w.style.left = "112%";
-    }, 3900);
-    setTimeout(() => { w.remove(); if (g === this.gen) this.next(g, 900); }, 6100);
+    });
+    at(3900, () => { w.classList.remove("sweeping"); w.classList.add("walking", "leave"); w.style.left = "112%"; });
+    at(6100, () => finish(900));
   },
   /* wo stehen die Tiere gerade? (sichtbare Bilder der Tier-Runde, in % der Szene) */
   liveSpots(sc, id) {
@@ -5348,6 +5463,48 @@ const App = {
     });
     return out;
   },
+  /* Tropenhaus-Deko: Auswahl für ein Gehege */
+  tdecoDialog(id) {
+    const A = this.A, a = this.animal(id), nb = this.tropenBuilt(), items = this.tdecoItems(id);
+    const row = it => {
+      const own = this.hasTDeco(it.id, id), lock = nb < (it.need || 0), name = this.tdecoName(it, id), en = this.tdecoEn(it, id);
+      const ico = it.id === "special" ? TDECO_POS[id].special[0] : it.icon;
+      return `<div class="row tdeco-row"><div class="row-txt"><span class="tdeco-ico" data-tdecoico="${ico}"></span>
+        <span><b>${U.esc(en[0].toUpperCase() + en.slice(1))}</b><br><span class="small">${U.esc(name)}${it.id === "special" ? " – " + U.esc(a.der) + " " + U.esc(TDECO_SPECIAL[id].fun) : ""}${it.season ? " · 🎄 nur in der Weihnachtszeit" : ""}</span></span></div>
+        ${own ? `<p class="small">✓ steht schon</p>` : lock ? `<p class="small">🔒 ab ${it.need} Tropenhaus-Gehegen</p>`
+          : `<button class="btn${A.wallet < it.price ? " off" : ""}" data-buytd="${it.id}" ${A.wallet < it.price ? "disabled" : ""}>⭐ ${it.price} XP</button>`}</div>`;
+    };
+    this.dialog(`<p class="dlg-title">Decorate the ${U.esc(a.en)} enclosure</p><p class="dlg-en">${U.esc(a.geh)}-Gehege schmücken · du hast ⭐ ${A.wallet} XP</p>
+      <div class="enc-big"><div class="scene big" data-tdscene></div></div>
+      ${items.map(row).join("")}
+      <button class="btn primary" data-backenc>Zurück zum Gehege</button>
+      <button class="btn ghost bi-btn" data-close><span>Close</span><em class="en">Schließen</em></button>`, d => {
+      this.scene(d.querySelector("[data-tdscene]"), a, true);
+      d.querySelectorAll("[data-tdecoico]").forEach(e => e.appendChild(Pix.icon(e.dataset.tdecoico)));
+      d.querySelectorAll("[data-buytd]").forEach(b => b.onclick = () => {
+        if (!this.buyTDeco(b.dataset.buytd, id)) return;
+        Sound.play("coin"); Confetti.burst(50); d.dataset.rerender = "1"; this.tdecoDialog(id);
+      });
+      d.querySelector("[data-backenc]").onclick = () => { d.hidden = true; this.render(true); this.openEnc(id); };
+    });
+  },
+  /* Tropenhaus-Deko */
+  hasTDeco(item, id) { return ((this.A.tdeco || {})[item] || []).includes(id); },
+  tdecoItems(id) {
+    const s = this.season().id, P = TDECO_POS[id] || {};
+    return TDECO.filter(it => (!it.season || it.season === s) && (!it.where || P[it.where]) && (it.id !== "special" || TDECO_SPECIAL[id]));
+  },
+  tdecoName(it, id) { return it.id === "special" ? TDECO_SPECIAL[id].name : it.name; },
+  tdecoEn(it, id) { return it.id === "special" ? TDECO_SPECIAL[id].en : it.en; },
+  buyTDeco(item, id) {
+    const A = this.A, it = TDECO.find(x => x.id === item);
+    if (!it || this.hasTDeco(item, id) || A.wallet < it.price || this.tropenBuilt() < (it.need || 0)) return false;
+    A.wallet -= it.price; A.tdeco = A.tdeco || {}; A.tdeco[item] = (A.tdeco[item] || []).concat(id);
+    this.A.stats.decos = this.stat("decos") + 1; Store.save(); return true;
+  },
+  /* Runde des Tiers: mit Spezialstück kommt eine Extra-Runde dazu */
+  baseRoutine(id) { return TDECO_ROUTE[id] && this.hasTDeco("special", id) ? ROUTINES[id].concat(TDECO_ROUTE[id]) : ROUTINES[id]; },
+  routineKey(id) { return TDECO_ROUTE[id] && this.hasTDeco("special", id) ? id + "_tdx" : id; },
   /* Pfleger-Gehege: wie viele Tiere heute schon einen Gratis-Happen bekommen haben */
   freePart(id) { const p = this.A.animals[id].freePart; return p && p.day === U.today() && this.A.animals[id].freeFed !== U.today() ? p.n : 0; },
   foodKeeperOnly(f, keepStock) { const A = this.A; return !this.foodNeeded().has(f) && A.unlocked.some(id => this.animal(id).food === f) && !(keepStock !== false && A.inv[f] > 0); },
@@ -5381,7 +5538,7 @@ const App = {
     const dragon = id === "elephant" && this.formOf(id) === "fable";
     const dx = dragon ? 12 : F.dx, dy = dragon ? -9 : F.dy;
     const mv = xy => xy && [xy[0] + dx, xy[1] + dy];
-    return ROUTINES[id].map(sg => Object.assign({}, sg, { a: mv(sg.a), b: mv(sg.b),
+    return this.baseRoutine(id).map(sg => Object.assign({}, sg, { a: mv(sg.a), b: mv(sg.b),
       fx: sg.fx && [].concat(sg.fx).map(x => Object.assign({}, x, { a: mv(x.a), b: mv(x.b) })) }));
   },
   stat(k) { return (this.A.stats && this.A.stats[k]) || 0; },
@@ -6007,7 +6164,7 @@ const App = {
       if (this.xmasBrush(a.id)) el.appendChild(Pix.el("brushx", "toy", toy.rest[0] - 3, toy.rest[1], 64, 44));
       else el.appendChild(Pix.el(toy.sprite, "toy", toy.rest[0], toy.rest[1], 64, 44));
     }
-    if (!a.trop) this.paintDeco(el, a);
+    if (!a.trop) this.paintDeco(el, a); else this.paintTDeco(el, a, big);
     if (!opts.play) this.paintVisitorsEnc(el, a);
     el.classList.toggle("trop-cold", !!a.trop && this.dirt(a.id) > 0);
     if (this.sad(a.id) && !opts.play) {
@@ -6033,13 +6190,13 @@ const App = {
     } else if (hu === 0 && ROUTINES[a.id] && !evNow) {
       // satt: das Tier spielt (rutschen, tauchen, fliegen …) – mit Spielzeug auch immer wieder damit
       const withToy = this.played(a.id);
-      let key = withToy ? a.id + "_toy_" + this.toy(a.id).sprite + (this.xmasToy(a.id) ? "_x" : "") : a.id, segs = withToy ? this.toyRoutine(a.id) : ROUTINES[a.id];
+      let key = withToy ? this.routineKey(a.id) + "_toy_" + this.toy(a.id).sprite + (this.xmasToy(a.id) ? "_x" : "") : this.routineKey(a.id), segs = withToy ? this.toyRoutine(a.id) : this.baseRoutine(a.id);
       if (this.dragonFire(a.id)) { segs = this.fireFx(segs); key += "_fire"; }   // der Drache speit Feuer statt Wasser
       Routine.mount(el, key, segs, { sound: true });
       this.paintBaby(el, a, segs, key, mainPos);
       // das zweite Tier macht seine eigene Runde (das Spielzeug gehört beiden)
       if (friend) { const fire = this.dragonFire(a.id), fr = this.friendRoutine(a.id);
-        Routine.mount(el, a.id + "_friend" + (fire ? "_fire" : ""), fire ? this.fireFx(fr) : fr, F.delay ? { delay: F.delay } : {}); }
+        Routine.mount(el, this.routineKey(a.id) + "_friend" + (fire ? "_fire" : ""), fire ? this.fireFx(fr) : fr, F.delay ? { delay: F.delay } : {}); }
     } else {
       // bei zwei Tieren: das schon gefütterte Tier ist froh, das andere wartet noch
       const half = friend && hu > 0 && this.fedToday(a.id) === 1;
@@ -6061,6 +6218,53 @@ const App = {
     if (a.trop) this.paintMist(el, big, this.dirt(a.id) === 0); else this.paintWeather(el, big);
     if (big) { const hz = document.createElement("div"); hz.className = "hearts"; el.appendChild(hz); }
   },
+  /* Tropenhaus-Deko zeichnen. Wasserfall liegt ganz hinten (direkt auf dem Hintergrund), alles andere nach Tiefe */
+  paintTDeco(el, a, big) {
+    const P = TDECO_POS[a.id]; if (!P) return;
+    const has = it => this.hasTDeco(it, a.id), xmas = this.season().id === "xmas";
+    const pair = (name, x, y, cls, period, flip, z) => [name, name + "_b"].forEach((n, k) => {
+      const c = Pix.el(n, "tdeco " + cls + (k ? " tdb" : " tda"), x, y, 64, 44, flip);
+      c.style.animationDuration = period + "s"; if (z != null) c.style.zIndex = z; el.appendChild(c);
+    });
+    if (has("fall")) {
+      const [n, side, y, out] = P.fall, w = Pix.size(n).w;
+      pair(n, side === "R" ? 64 - w - 1 - out : 1 + out, y, "tdeco-fall", 0.8, side === "L", 2);   // z 2: hinter allen Tieren
+    }
+    if (has("lianas")) el.appendChild(Pix.el("tr_lianas", "tdeco", P.tr_lianas[0], P.tr_lianas[1], 64, 44));
+    if (xmas && has("xlights")) pair("tr_xlights", P.tr_lianas[0], P.tr_lianas[1] + (has("lianas") ? 1 : 0), "tdeco-blink", 1.2);
+    if (has("orchid")) pair("tr_orchid", P.tr_orchid[0], P.tr_orchid[1], "tdeco-sway", 2.4);
+    if (has("pond") && P.tr_pond) {
+      el.appendChild(Pix.el("tr_pond", "tdeco", P.tr_pond[0], P.tr_pond[1], 64, 44));
+      pair("tr_frog", P.tr_pond[0] + 3, P.tr_pond[1] - 1, "tdeco-hop", 3.2);
+    }
+    if (has("special") && P.special) {
+      const [n, [x, y]] = P.special;
+      if (SPR[n + "_b"]) pair(n, x, y, "tdeco-blink", n === "tr_mudbub" ? 1.4 : 1.8); else el.appendChild(Pix.el(n, "tdeco", x, y, 64, 44));
+      if (a.id === "croc") pair("tr_frog", x + 9, y - 2, "tdeco-hop", 2.8);
+      if (a.id === "parrot") this.paintParrotWord(el);
+    }
+    if (xmas && has("xpalm")) el.appendChild(Pix.el("tr_xpalm", "tdeco", P.tr_xpalm[0], P.tr_xpalm[1], 64, 44));
+    if (xmas && has("xgift")) el.appendChild(Pix.el("tr_xgift", "tdeco", P.tr_xgift[0], P.tr_xgift[1], 64, 44));
+    if (has("bfly")) ["tr_bfly", "tr_bfly2", "tr_bfly3"].forEach((n, i) => {
+      const b = document.createElement("div"); b.className = "tbfly f" + i;
+      [n, n + "_b"].forEach((m, k) => { const c = Pix.icon(m); c.className = "px-icon " + (k ? "tdb" : "tda"); b.appendChild(c); });
+      el.appendChild(b);
+    });
+    if (has("fireflies")) for (let i = 0; i < (big ? 9 : 5); i++) {
+      const f = document.createElement("i"); f.className = "tfirefly";
+      f.style.left = (6 + Math.random() * 86).toFixed(1) + "%"; f.style.top = (12 + Math.random() * 70).toFixed(1) + "%";
+      f.style.animationDelay = (-Math.random() * 4).toFixed(2) + "s"; f.style.animationDuration = (3 + Math.random() * 2.5).toFixed(2) + "s";
+      el.appendChild(f);
+    }
+  },
+  /* Papagei mit Sitzring: plappert ab und zu ein englisches Wort nach, das schon gelernt wurde */
+  paintParrotWord(el) {
+    const pick = () => { const ws = Object.keys(Store.data.words || {}).filter(k => (Store.data.words[k].box || 0) >= 1);
+      const k = ws.length ? ws[Math.floor(Math.random() * ws.length)] : "u1:hello"; return k.slice(k.indexOf(":") + 1).toUpperCase() + "!"; };
+    const b = document.createElement("div"); b.className = "parrot-word"; b.textContent = pick();
+    b.addEventListener("animationiteration", () => { b.textContent = pick(); });
+    el.appendChild(b);
+  },
   /* Tropenhaus: warme, feuchte Luft – feine Nebeltröpfchen steigen auf (nur wenn das Klima passt) */
   paintMist(el, big, ok) {
     if (!ok) return;
@@ -6075,7 +6279,7 @@ const App = {
   },
   /* Tagesroutine + Spiel mit dem Spielzeug (solange es heute da ist) */
   toyRoutine(id) {
-    const toy = this.toy(id), base = ROUTINES[id];
+    const toy = this.toy(id), base = this.baseRoutine(id);
     const play = toy.play.map(x => Object.assign({}, x));
     const lying = toy.rest && !toy.fixed ? { f: toy.sprite, id: "toyrest", a: toy.rest } : null;
     if (lying) {
@@ -6723,6 +6927,9 @@ const App = {
         if (this.babyWaiting(id)) return `<div class="row"><div class="row-txt">🍼 ${this.bi(`Ein ${this.fBaby(b).name} wartet auf dich! Es kommt, sobald ${a.friend.ein} einzieht.`, `A ${this.fBaby(b).en} is waiting! It comes as soon as ${a.friend.en} moves in.`)}</div>
           ${this.bbtn("data-tofriend", "🐾 Zu den neuen Freunden", "Go to new friends", "")}</div>`;
         return `<div class="row"><div class="row-txt">🍼 ${this.bi(`Hier kann ein ${this.fBaby(b).name} einziehen.`, `A ${this.fBaby(b).en} can move in here.`)}</div><p class="small baby-goal">${this.babyGoalText(b)}${this.hasFriend(id) ? "" : ` · 🐾 ${a.friend.ein[0].toUpperCase() + a.friend.ein.slice(1)} muss auch einziehen`}</p></div>`; })()}
+      ${a.trop ? (() => { const items = this.tdecoItems(id), c = items.filter(it => this.hasTDeco(it.id, id)).length;
+        return `<div class="row"><div class="row-txt">🌺 ${this.bi(`Tropen-Deko: ${c} von ${items.length}`, `Tropical decorations: ${c} of ${items.length}`)}</div>
+          ${this.bbtn("data-tdeco", "Gehege schmücken", "Decorate", "")}</div>`; })() : ""}
       ${this.seasonDecos().length && !a.trop ? (() => { const s = this.season(), items = this.seasonDecos(), c = items.filter(it => this.hasDeco(it.id, id)).length;
         return `<div class="row"><div class="row-txt">🎨 ${this.bi(`${s.name}-Deko: ${c} von ${items.length}`, `${s.en[0].toUpperCase() + s.en.slice(1)} decorations: ${c} of ${items.length}`)}</div>
           ${c < items.length ? this.bbtn("data-todeco", "Im Shop schmücken", "Decorate in the shop", "") : ""}</div>`; })() : ""}
@@ -6749,6 +6956,8 @@ const App = {
     if (fb) fb.onclick = () => this.feed(a, d);
     const ts = d.querySelector(".row:not([data-toyrow]) [data-toshop]");
     if (ts) ts.onclick = () => { d.hidden = true; this.goShop("shop-food"); };
+    const tdc = d.querySelector("[data-tdeco]");
+    if (tdc) tdc.onclick = () => this.tdecoDialog(id);
     const td = d.querySelector("[data-todeco]");
     if (td) td.onclick = () => { d.hidden = true; this.goShop("shop-deco"); };
     d.querySelectorAll("[data-setform]").forEach(b => b.onclick = () => { this.setForm(id, b.dataset.setform); Sound.play("coin"); d.hidden = true; this.render(true); this.openEnc(id); });
